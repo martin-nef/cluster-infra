@@ -11,3 +11,4 @@ resources:
   - pr-reviewer.yaml
   - night-shift.yaml
   - ops-broker.yaml
+  - scratchpad.yaml
