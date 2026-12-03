@@ -1,8 +1,9 @@
 # The agents' free rein, in this namespace only: claude-remote (the
 # interactive agent) and the night shift's worker. Workloads, their config
-# and Secrets here, logs, exec and port-forward. Not RBAC, NetworkPolicy,
-# quotas, ServiceAccounts or Ingresses: those are the limits above, and a pod
-# runs as the namespace's default ServiceAccount, which may do nothing.
+# and Secrets here, logs, exec and port-forward, and tailnet Ingresses
+# (admission.yaml holds them to the tailscale class). Not RBAC,
+# NetworkPolicy, quotas or ServiceAccounts: those are the limits above, and a
+# pod runs as the namespace's default ServiceAccount, which may do nothing.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
@@ -32,6 +33,9 @@ rules:
     verbs: [get, list, watch, delete]
   - apiGroups: [batch]
     resources: [jobs, cronjobs]
+    verbs: [get, list, watch, create, update, patch, delete, deletecollection]
+  - apiGroups: [networking.k8s.io]
+    resources: [ingresses]
     verbs: [get, list, watch, create, update, patch, delete, deletecollection]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
