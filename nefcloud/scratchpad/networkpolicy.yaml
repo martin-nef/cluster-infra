@@ -1,7 +1,9 @@
 # Isolated from the rest of the cluster: default deny, then the namespace's
 # own pods, DNS and the public internet. No API server, LAN, tailnet, node or
 # other namespace. Agents reach what they deploy with kubectl port-forward
-# (rbac.yaml), which goes through the API server, not the pod network.
+# (rbac.yaml), which goes through the API server, not the pod network. The
+# one way in is the tailnet proxy of a scratchpad Ingress
+# (allow-tailscale-ingress).
 # Replace with the `restricted` mark once *Network policy: open by default*
 # adds it.
 apiVersion: networking.k8s.io/v1
@@ -28,6 +30,27 @@ spec:
   egress:
     - to:
         - podSelector: {}
+---
+# The Tailscale operator runs each Ingress's proxy in the tailscale
+# namespace, labelled with the Ingress's namespace. Only the proxies of
+# scratchpad's own Ingresses may connect, and only in.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-tailscale-ingress
+  namespace: scratchpad
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: tailscale
+          podSelector:
+            matchLabels:
+              tailscale.com/parent-resource-type: ingress
+              tailscale.com/parent-resource-ns: scratchpad
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy

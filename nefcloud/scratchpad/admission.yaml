@@ -3,8 +3,11 @@
 # capture traffic to those addresses from every pod in the cluster
 # (CVE-2020-8554), so an agent could take over traffic to any IP. An
 # ExternalName Service points at any name, such as another namespace's
-# Service. The quota already holds LoadBalancer and NodePort at 0. This keeps
-# scratchpad Services to plain ClusterIP, for every requester.
+# Service. And the Tailscale operator puts any Service annotated
+# tailscale.com/expose on the tailnet, in any namespace. The quota already
+# holds LoadBalancer and NodePort at 0. This keeps scratchpad Services to
+# plain ClusterIP, with no tailscale.com/ annotation or label, for every
+# requester.
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicy
 metadata:
@@ -25,6 +28,10 @@ spec:
       message: scratchpad Services must be ClusterIP (reach them with kubectl port-forward)
     - expression: "!has(object.spec.externalIPs) || size(object.spec.externalIPs) == 0"
       message: scratchpad Services may not set externalIPs (they capture cluster-wide traffic to those addresses)
+    - expression: >-
+        (!has(object.metadata.annotations) || !object.metadata.annotations.exists(k, k.startsWith('tailscale.com/'))) &&
+        (!has(object.metadata.labels) || !object.metadata.labels.exists(k, k.startsWith('tailscale.com/')))
+      message: scratchpad Services may not carry tailscale.com/ annotations or labels (show a workload with a tailscale Ingress instead)
 ---
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicyBinding
@@ -32,4 +39,52 @@ metadata:
   name: scratchpad-services
 spec:
   policyName: scratchpad-services
+  validationActions: [Deny]
+---
+# Ingresses (README.md, Show it): tailnet only, on the Tailscale operator's
+# class, as scratch-<name>.<tailnet>.ts.net. Not the default class, Traefik:
+# its hosts are public through the Cloudflare tunnel, and the owner's login
+# cookie for .nefcloud.top would reach the agent's pod. No annotations: they
+# would turn on Funnel (public internet), pick other tags, a ProxyClass or a
+# ProxyGroup, or a privileged proxy, or change Traefik's view of the class.
+# One TLS host, scratch-<name>: the operator names the tailnet device after
+# its first label, so this keeps agents off the names of real devices.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: scratchpad-ingresses
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: scratchpad
+    resourceRules:
+      - apiGroups: [networking.k8s.io]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [ingresses]
+  validations:
+    - expression: "has(object.spec.ingressClassName) && object.spec.ingressClassName == 'tailscale'"
+      message: scratchpad Ingresses must set ingressClassName tailscale (tailnet only)
+    - expression: >-
+        !has(object.metadata.annotations) ||
+        object.metadata.annotations.all(k, k.startsWith('kubectl.kubernetes.io/'))
+      message: scratchpad Ingresses may not carry annotations (they could open Funnel or change the proxy)
+    - expression: "!has(object.metadata.labels) || !object.metadata.labels.exists(k, k.startsWith('tailscale.com/'))"
+      message: scratchpad Ingresses may not carry tailscale.com/ labels
+    - expression: >-
+        has(object.spec.tls) && size(object.spec.tls) == 1 &&
+        has(object.spec.tls[0].hosts) && size(object.spec.tls[0].hosts) == 1 &&
+        object.spec.tls[0].hosts[0].matches('^scratch-[a-z0-9]([-a-z0-9]{0,40}[a-z0-9])?$')
+      message: "scratchpad Ingresses need exactly one TLS host, scratch-<name> (no dots): spec.tls: [{hosts: [scratch-<name>]}]"
+    - expression: "!has(object.spec.rules) || object.spec.rules.all(r, !has(r.host))"
+      message: scratchpad Ingress rules may not set host (the TLS host names it)
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: scratchpad-ingresses
+spec:
+  policyName: scratchpad-ingresses
   validationActions: [Deny]

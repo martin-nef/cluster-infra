@@ -38,6 +38,9 @@ spec:
     configmaps: "20"
     secrets: "20"
     services: "10"
+    # Each Ingress runs a proxy pod in the tailscale namespace, outside this
+    # quota, and adds a device to the tailnet.
+    count/ingresses.networking.k8s.io: "3"
     # k3s's ServiceLB would open a LoadBalancer's port on every node, and a
     # NodePort is open on every node too: neither may leave the namespace.
     services.loadbalancers: "0"
