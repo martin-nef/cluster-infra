@@ -7,7 +7,7 @@ A namespace where agents (`claude-remote/claude-remote`, `night-shift/worker`) t
 | Limit | File | Effect |
 |---|---|---|
 | Pod Security `restricted` | `namespace.yaml` | Non-root, no privilege escalation, no host access. |
-| Quota + LimitRange | `quota.yaml` | 2 CPU / 4 Gi requests, 4 CPU / 8 Gi limits, 10 pods, 20 Gi PVCs. No LoadBalancer or NodePort Services. |
+| Quota + LimitRange | `quota.yaml` | 3 CPU / 8 Gi requests, 8 CPU / 16 Gi limits, 20 pods, 50 Gi PVCs. No LoadBalancer or NodePort Services. |
 | PriorityClass `scratchpad` (-100, never preempts) | `quota.yaml` | Game servers share the nodes. Scratch pods are evicted first. |
 | NetworkPolicy | `networkpolicy.yaml` | Default deny. Allowed: pods in the namespace, DNS, public addresses on 80/443. No API server, LAN, tailnet or other namespace. |
 | ValidatingAdmissionPolicy `scratchpad-services` | `admission.yaml` | Services are ClusterIP only, with no `externalIPs` (they would capture traffic to those IPs cluster-wide). |

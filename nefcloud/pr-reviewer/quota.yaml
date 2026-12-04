@@ -1,10 +1,11 @@
-# Caps what the receiver and the app repo can ask for, whatever their manifests
-# say: live game servers share these nodes. A Job pod's effective request is
-# its largest step (the agent), so this fits the receiver and two reviews.
-# Ephemeral storage is the emptyDirs, logs and writable layers: unbounded, a
-# trusted review running tests could fill a node's disk and get game servers
-# evicted. pr-reviewer sets it on every container (receiver 256Mi, a review
-# pod 6Gi); anything that doesn't gets the LimitRange's 512Mi default.
+# The receiver starts a Job per PR, so this caps the total: live game servers
+# share these nodes. Generous on purpose (about two receivers and four reviews;
+# MAX_RUNNING is 2), so a new pod doesn't need a quota change. A Job pod's
+# effective request is its largest step (the agent). Ephemeral storage is the
+# emptyDirs, logs and writable layers: unbounded, a trusted review running
+# tests could fill a node's disk and get game servers evicted. pr-reviewer sets
+# it on every container (receiver 256Mi, a review pod 6Gi); anything that
+# doesn't gets the LimitRange's 512Mi default.
 apiVersion: v1
 kind: ResourceQuota
 metadata:
@@ -12,16 +13,14 @@ metadata:
   namespace: pr-reviewer
 spec:
   hard:
-    requests.cpu: "1"
-    requests.memory: 2Gi
-    limits.cpu: "5"
-    limits.memory: 5Gi
-    requests.ephemeral-storage: 3Gi
-    limits.ephemeral-storage: 13Gi
-    pods: "4"
-    count/jobs.batch: "60"
-    persistentvolumeclaims: "0"
-    services: "1"
+    requests.cpu: "2"
+    requests.memory: 4Gi
+    limits.cpu: "10"
+    limits.memory: 12Gi
+    requests.ephemeral-storage: 8Gi
+    limits.ephemeral-storage: 32Gi
+    pods: "10"
+    count/jobs.batch: "200"
 ---
 apiVersion: v1
 kind: LimitRange
@@ -40,6 +39,6 @@ spec:
         memory: 512Mi
         ephemeral-storage: 512Mi
       max:
-        cpu: "2"
-        memory: 2Gi
-        ephemeral-storage: 6Gi
+        cpu: "4"
+        memory: 8Gi
+        ephemeral-storage: 20Gi

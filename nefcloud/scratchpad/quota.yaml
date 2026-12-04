@@ -1,6 +1,7 @@
 # Live game servers share shitbox and oci-big-1, the only nodes with room, so
 # no node is free of them. Two limits keep them safe instead:
-# - this quota: about a quarter of shitbox's spare requests;
+# - this quota: generous (under half of shitbox's spare requests), so a
+#   test doesn't need a quota change; it stops runaway counts;
 # - the scratchpad PriorityClass: lower than every other pod (game servers run
 #   at the default 0), and it never preempts. When a node is short, the
 #   scheduler evicts scratch pods first. The `other-priorities` quota allows
@@ -20,24 +21,24 @@ metadata:
   namespace: scratchpad
 spec:
   hard:
-    requests.cpu: "2"
-    requests.memory: 4Gi
-    limits.cpu: "4"
-    limits.memory: 8Gi
-    requests.ephemeral-storage: 4Gi
-    limits.ephemeral-storage: 10Gi
-    requests.storage: 20Gi
-    persistentvolumeclaims: "3"
-    pods: "10"
+    requests.cpu: "3"
+    requests.memory: 8Gi
+    limits.cpu: "8"
+    limits.memory: 16Gi
+    requests.ephemeral-storage: 8Gi
+    limits.ephemeral-storage: 20Gi
+    requests.storage: 50Gi
+    persistentvolumeclaims: "6"
+    pods: "20"
     # Object counts, so a loop can't flood etcd.
-    count/deployments.apps: "10"
-    count/statefulsets.apps: "5"
-    count/replicasets.apps: "30"
-    count/jobs.batch: "20"
-    count/cronjobs.batch: "5"
-    configmaps: "20"
-    secrets: "20"
-    services: "10"
+    count/deployments.apps: "20"
+    count/statefulsets.apps: "10"
+    count/replicasets.apps: "60"
+    count/jobs.batch: "40"
+    count/cronjobs.batch: "10"
+    configmaps: "40"
+    secrets: "40"
+    services: "20"
     # k3s's ServiceLB would open a LoadBalancer's port on every node, and a
     # NodePort is open on every node too: neither may leave the namespace.
     services.loadbalancers: "0"
@@ -74,6 +75,6 @@ spec:
         memory: 512Mi
         ephemeral-storage: 512Mi
       max:
-        cpu: "2"
-        memory: 4Gi
-        ephemeral-storage: 4Gi
+        cpu: "4"
+        memory: 8Gi
+        ephemeral-storage: 8Gi
