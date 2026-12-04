@@ -9,5 +9,4 @@ resources:
   - namespace.yaml
   - rbac.yaml
   - networkpolicy.yaml
-  - quota.yaml
   - pvc.yaml
