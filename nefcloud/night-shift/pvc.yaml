@@ -6,6 +6,10 @@ kind: PersistentVolumeClaim
 metadata:
   name: state
   namespace: night-shift
+  annotations:
+    # It moves to agent-harness deploy/: Flux must not delete it when this
+    # file goes, whichever Kustomization applied it last.
+    kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
   accessModes: [ReadWriteOnce]
   storageClassName: local-path
