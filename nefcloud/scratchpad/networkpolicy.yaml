@@ -1,6 +1,7 @@
 # Isolated from the rest of the cluster: default deny, then the namespace's
-# own pods, DNS and the public internet. No API server, LAN, tailnet, node or
-# other namespace. Agents reach what they deploy with kubectl port-forward
+# own pods, DNS, the public internet and the event-bus gateway
+# (allow-event-bus, below). No API server, LAN, tailnet, node or other
+# namespace. Agents reach what they deploy with kubectl port-forward
 # (rbac.yaml), which goes through the API server, not the pod network.
 # Replace with the `restricted` mark once *Network policy: open by default*
 # adds it.
@@ -72,3 +73,25 @@ spec:
       ports:
         - {protocol: TCP, port: 443}
         - {protocol: TCP, port: 80}
+---
+# The event bus's gateway (martin-nef/event-bus), so agents can test publishers
+# and subscribers here. The gateway checks each caller's ServiceAccount token
+# against the topic's publishers and subscribers; NATS behind it stays closed.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-event-bus
+  namespace: scratchpad
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: event-bus
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: gateway
+      ports:
+        - {protocol: TCP, port: 8080}
