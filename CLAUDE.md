@@ -7,7 +7,7 @@ Important! Do not `kubectl apply`. Everything under nefcloud/ is managed through
 This repo holds cluster-wide config only: the nodes, cluster services every app shares (Flux, Traefik, Tailscale, the ops broker), and, for each Flux app, what Flux needs plus the app's limits:
 
 - `nefcloud/apps/<name>.yaml` (generated, see below) and its line in `flux-apps`;
-- `nefcloud/<name>/`: the namespace, ResourceQuota, RBAC (including what the app's deployer may manage) and NetworkPolicy. These are the limits on the app and its agents, so they stay out of the app's own reach.
+- `nefcloud/<name>/`: the namespace, RBAC (including what the app's deployer may manage) and NetworkPolicy, plus a ResourceQuota only where usage can grow (pr-reviewer, scratchpad). These are the limits on the app and its agents, so they stay out of the app's own reach.
 
 Everything else of a Flux app goes in its own repo's `deploy/`: Deployments, Services, Ingresses, PVCs, ConfigMaps, PodDisruptionBudgets, Leases, Jobs, CRs. If the app's deployer can't manage a kind yet, widen its RBAC here and put the object there: two PRs, this one first. Don't put the object here because the RBAC is easier.
 
