@@ -1,11 +1,14 @@
-# Here rather than in the app repo, so a change there can't point another
-# hostname at the receiver or the receiver's hostname elsewhere. Only the
-# webhook path is public; /healthz stays inside the cluster.
+# Moving to pr-reviewer deploy/ (cluster-infra CLAUDE.md, what goes where).
+# prune: disabled, so Flux keeps both when this file goes, whichever
+# Kustomization applied them last. Only the webhook path is public; /healthz
+# stays inside the cluster.
 apiVersion: v1
 kind: Service
 metadata:
   name: receiver
   namespace: pr-reviewer
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
   selector:
     app.kubernetes.io/name: receiver
@@ -19,6 +22,8 @@ kind: Ingress
 metadata:
   name: receiver
   namespace: pr-reviewer
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
   rules:
     - host: pr-reviewer.nefcloud.top

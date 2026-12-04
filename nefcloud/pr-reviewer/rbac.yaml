@@ -33,9 +33,11 @@ subjects:
     namespace: pr-reviewer
 ---
 # The account Flux impersonates to apply the app repo (spec.serviceAccountName
-# of nefcloud/apps/pr-reviewer.yaml). Workload kinds only: no RBAC,
-# NetworkPolicies, Services, Ingresses, Jobs, quotas or namespaces, so a change
-# to the app repo can't widen the reviewer's access or claim another hostname.
+# of nefcloud/apps/pr-reviewer.yaml). Workload kinds, the receiver's Service
+# and its Ingress only: no RBAC, NetworkPolicies, Jobs, quotas or namespaces,
+# so a change to the app repo can't widen the reviewer's access. Every change
+# to that repo waits for the owner (ops-broker code-triggers.json), so a new
+# hostname there does too.
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -53,6 +55,12 @@ rules:
     verbs: [get, list, watch, create, update, patch, delete]
   - apiGroups: [apps]
     resources: [deployments]
+    verbs: [get, list, watch, create, update, patch, delete]
+  - apiGroups: [""]
+    resources: [services]
+    verbs: [get, list, watch, create, update, patch, delete]
+  - apiGroups: [networking.k8s.io]
+    resources: [ingresses]
     verbs: [get, list, watch, create, update, patch, delete]
   # Health checks of what it applied.
   - apiGroups: [apps]
