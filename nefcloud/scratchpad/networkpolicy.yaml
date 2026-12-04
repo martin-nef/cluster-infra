@@ -73,7 +73,7 @@ spec:
         - {protocol: TCP, port: 443}
         - {protocol: TCP, port: 80}
 ---
-# The event bus's gateway (nefcloud/event-bus/), so agents can test publishers
+# The event bus's gateway (martin-nef/event-bus), so agents can test publishers
 # and subscribers here. The gateway checks each caller's ServiceAccount token
 # against the topic's publishers and subscribers; NATS behind it stays closed.
 apiVersion: networking.k8s.io/v1
