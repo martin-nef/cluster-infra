@@ -11,3 +11,4 @@ pr-reviewer
 night-shift agent-harness
 ops-broker
 scratchpad
+event-bus
