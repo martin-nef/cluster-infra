@@ -64,8 +64,8 @@ rules:
   - apiGroups: [batch]
     resources: [cronjobs]
     verbs: [get, list, watch, create, update, patch, delete]
-  # The sessions PVC only: create can't name an object (the quota caps the
-  # count), and the rest are limited to `sessions`, so a change to the app
+  # The sessions PVC only: create can't name an object, and the rest are
+  # limited to `sessions`, so a change to the app
   # repo can't touch or prune `state` (pvc.yaml), which holds the ledger.
   - apiGroups: [""]
     resources: [persistentvolumeclaims]

@@ -25,7 +25,7 @@ spec:
     name: night-shift
   # agent-harness is a repo the agents open PRs to (the night worker among
   # them), so Flux applies it as an account that can only manage its workload
-  # in its namespace; the sandbox (RBAC, NetworkPolicy, quota, PVC) is
+  # in its namespace; the sandbox (RBAC, NetworkPolicy, PVC) is
   # nefcloud/night-shift/. Written by hand, not by flux.sh, for these two
   # fields; flux.sh still makes the deploy key and night-shift-auth.
   decryption:
