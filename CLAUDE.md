@@ -4,14 +4,26 @@ Important! Do not `kubectl apply`. Everything under nefcloud/ is managed through
 
 ## What goes where
 
-This repo holds cluster-wide config only: the nodes, cluster services every app shares (Flux, Traefik, Tailscale, the ops broker), and, for each Flux app, what Flux needs plus the app's limits:
+This repo holds cluster-wide config only: the nodes, cluster services every app shares (Flux, Traefik, Tailscale, the ops broker), and, for each Flux app, only what Flux needs plus a quota where one makes sense:
 
 - `nefcloud/apps/<name>.yaml` (generated, see below) and its line in `flux-apps`;
-- `nefcloud/<name>/`: the namespace, ResourceQuota, RBAC (including what the app's deployer may manage) and NetworkPolicy. These are the limits on the app and its agents, so they stay out of the app's own reach.
+- the app's SOPS key for Flux (`<name>-sops-age`, see below);
+- the deployer, for an agent's app (claude-remote, night-shift, pr-reviewer today): the ServiceAccount Flux impersonates to apply the app repo (`serviceAccountName` in `nefcloud/apps/<name>.yaml`) and its Role and RoleBinding in the app's namespace. This is the ceiling on what the app repo can do: Kubernetes refuses a Role or RoleBinding that grants more than its creator holds, and the deployer has nothing cluster-wide, so an app can't give itself cluster-wide rights. Never give a deployer `escalate`, `bind` or `impersonate`. An app without a deployer is applied as Flux itself (cluster-admin), and only the owner's review of its repo limits it;
+- a ResourceQuota and LimitRange, only where use can get out of control (a Job per event, agents' test workloads: today pr-reviewer and scratchpad). Make them generous: they cap the total and stop runaway pod counts, so adding a pod shouldn't need a quota change.
 
-Everything else of a Flux app goes in its own repo's `deploy/`: Deployments, Services, Ingresses, PVCs, ConfigMaps, PodDisruptionBudgets, Leases, Jobs, CRs. If the app's deployer can't manage a kind yet, widen its RBAC here and put the object there: two PRs, this one first. Don't put the object here because the RBAC is easier.
+Everything else of a Flux app goes in its own repo's `deploy/`: the namespace, NetworkPolicy, Ingress, the app's own RBAC, Deployments, Services, PVCs, ConfigMaps, PodDisruptionBudgets, Leases, Jobs, CRs. Changes there to RBAC, NetworkPolicy, quotas, admission and namespaces still wait for the owner (ops-broker `code-triggers.json`). Mark a namespace, and a PVC that holds data, `kustomize.toolkit.fluxcd.io/prune: disabled`, so a file removed from `deploy/` never deletes them. If the app's deployer can't manage a kind yet, widen its RBAC here and put the object there: two PRs, this one first. Don't put the object here because the RBAC is easier.
 
-`nefcloud/pr-reviewer/service.yaml` and `nefcloud/night-shift/pvc.yaml` predate this rule and are to move.
+Apps registered before this rule still have a `nefcloud/<name>/` with their namespace, RBAC and NetworkPolicy (and `nefcloud/pr-reviewer/service.yaml`, `nefcloud/night-shift/pvc.yaml`); change those here until they move.
+
+### Moving an object from here to an app repo
+
+Flux deletes what leaves a Kustomization, so a careless move deletes the object (a namespace takes its PVCs and game worlds with it). One object per series of PRs:
+
+1. Here: let the deployer manage it, and add the annotation `kustomize.toolkit.fluxcd.io/prune: disabled` to the object.
+2. The app repo: add the same object, same spec (compare the rendered objects, not the files).
+3. After Flux applied step 2, check that the live object has the label `kustomize.toolkit.fluxcd.io/name: <app>`. Then delete the file here.
+
+Flux's pruning skips both an object marked `prune: disabled` and one whose labels name another Kustomization, so either guard alone keeps it.
 
 ## Adding a new Flux app
 
