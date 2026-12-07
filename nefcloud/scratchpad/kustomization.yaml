@@ -15,3 +15,8 @@ resources:
   - rbac.yaml
   - admission.yaml
   - sweep.yaml
+# Moving to martin-nef/scratchpad deploy/ (roadmap: move app manifests to app
+# repos). Step 1 of 3: Flux never prunes these, so when step 3 deletes this
+# directory the objects stay, whichever Kustomization applied them last.
+commonAnnotations:
+  kustomize.toolkit.fluxcd.io/prune: disabled
