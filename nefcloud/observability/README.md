@@ -49,7 +49,7 @@ flowchart LR
 | VictoriaMetrics | `victoria-metrics.yaml` | Single-node v1.155.0, one replica, `Recreate`. 50m/128Mi requests, 500m/512Mi limits. Also scrapes its own metrics every 30 s. |
 | OTel collector | `otel-collector.yaml`, `otel-collector-config.yaml` | Core distribution 0.164.0, metrics pipeline only. 20m/64Mi requests, 200m/256Mi limits. |
 | vmauth | `vmauth.yaml`, `vmauth-config.yaml` | v1.155.0, VictoriaMetrics' proxy. Passes the read-only query paths only. 10m/32Mi requests, 200m/128Mi limits. |
-| Egress allows | `../claude-remote/`, `../night-shift/`, `../pr-reviewer/` `networkpolicy.yaml` | `allow-observability`: the agents' pods may reach the collector and vmauth. |
+| Egress allows | `../claude-remote/`, `../night-shift/` `networkpolicy.yaml`, pr-reviewer `deploy/networkpolicy.yaml` | `allow-observability`: the agents' pods may reach the collector and vmauth. |
 
 Flux applies this directory from `main` through `nefcloud/kustomization.yaml`, as plain manifests. It is not a Flux app with its own repo: nothing here is built, and it stays out of the agents' own repos.
 

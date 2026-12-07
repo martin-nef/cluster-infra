@@ -10,7 +10,6 @@ resources:
   - headlamp
   - claude-remote
   - ops-broker
-  - pr-reviewer
   - night-shift
   - observability
   - scratchpad
