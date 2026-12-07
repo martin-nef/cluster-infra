@@ -4,14 +4,14 @@ Important! Do not `kubectl apply`. Everything under nefcloud/ is managed through
 
 ## What goes where
 
-This repo holds cluster-wide config only: the nodes, cluster services every app shares (Flux, Traefik, Tailscale, the ops broker), and, for each Flux app, what Flux needs plus the app's limits:
+This repo holds cluster-wide config only: the nodes, cluster services every app shares (Flux, Traefik, Tailscale, the ops broker), and, for each Flux app, only what Flux needs:
 
 - `nefcloud/apps/<name>.yaml` (generated, see below) and its line in `flux-apps`;
-- `nefcloud/<name>/`: the namespace, ResourceQuota, RBAC (including what the app's deployer may manage) and NetworkPolicy. These are the limits on the app and its agents, so they stay out of the app's own reach.
+- the app's SOPS key for Flux (`<name>-sops-age`, see below).
 
-Everything else of a Flux app goes in its own repo's `deploy/`: Deployments, Services, Ingresses, PVCs, ConfigMaps, PodDisruptionBudgets, Leases, Jobs, CRs. If the app's deployer can't manage a kind yet, widen its RBAC here and put the object there: two PRs, this one first. Don't put the object here because the RBAC is easier.
+Everything else of a Flux app goes in its own repo's `deploy/`, including its namespace, RBAC and NetworkPolicy. Changes to RBAC, NetworkPolicy, quotas and admission there still wait for the owner (ops-broker `code-triggers.json`), so an agent can't widen its own app's limits alone.
 
-`nefcloud/pr-reviewer/service.yaml` and `nefcloud/night-shift/pvc.yaml` predate this rule and are to move.
+Apps registered before this rule keep a `nefcloud/<name>/` with their namespace, ResourceQuota, RBAC and NetworkPolicy (and `nefcloud/pr-reviewer/service.yaml`, `nefcloud/night-shift/pvc.yaml`); change those here until they move. New apps don't get one.
 
 ## Adding a new Flux app
 
