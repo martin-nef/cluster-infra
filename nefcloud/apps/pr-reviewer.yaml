@@ -28,10 +28,3 @@ spec:
     provider: sops
     secretRef:
       name: pr-reviewer-sops-age
-  # The reviewer's repo is one the agents open PRs to, so Flux applies it as an
-  # account that can only manage its workload in its namespace; the sandbox
-  # (RBAC, NetworkPolicy, quota, Service, Ingress) is nefcloud/pr-reviewer/.
-  # Written by hand, not by flux.sh, for these two fields; flux.sh still makes
-  # the deploy key and pr-reviewer-auth.
-  serviceAccountName: pr-reviewer-deployer
-  targetNamespace: pr-reviewer
