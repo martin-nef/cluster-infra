@@ -1,5 +1,5 @@
 # Default deny, then one policy per exception, as in claude-remote/ and
-# pr-reviewer/. The pod runs an agent on repos' code, so it gets the internet
+# pr-reviewer's deploy/. The pod runs an agent on repos' code, so it gets the internet
 # over HTTPS (GitHub, Anthropic, package registries), the API server (the
 # worker's read-only kubectl) and the metrics endpoints in observability, and
 # nothing else inside: no LAN, tailnet or other cluster services. No ingress at
