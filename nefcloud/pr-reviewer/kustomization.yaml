@@ -1,10 +1,11 @@
-# The sandbox of the PR review agent (martin-nef/pr-reviewer). It lives here,
-# not in the app repo, because the reviewer reviews (and the agent can open
-# PRs to) that repo: whatever limits it must not be changeable from there. The
-# app repo's deploy/ is applied as pr-reviewer-deployer (see rbac.yaml), which
-# can only manage the workload inside the namespace.
+# Moving to the app repo's deploy/ (martin-nef/pr-reviewer), which Flux now
+# applies like any other app. prune: disabled so Flux keeps every object here
+# when its file goes, whichever Kustomization applied it last. All of it goes,
+# quota included (roadmap: cluster-infra: move app manifests to app repos).
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
+commonAnnotations:
+  kustomize.toolkit.fluxcd.io/prune: disabled
 resources:
   - namespace.yaml
   - rbac.yaml
