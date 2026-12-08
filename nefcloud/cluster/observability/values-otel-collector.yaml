@@ -1,0 +1,81 @@
+# The one OTLP endpoint senders push to (README.md):
+# http://otel-collector.observability.svc.cluster.local:4318. Metrics over
+# OTLP/HTTP in, out to VictoriaMetrics' OTLP endpoint; nothing else. The names
+# keep the pod label app.kubernetes.io/name=otel-collector that
+# networkpolicy.yaml and the agents' egress allows select.
+nameOverride: otel-collector
+fullnameOverride: otel-collector
+mode: deployment
+# Core distribution (not contrib): OTLP, batch and memory_limiter are all
+# this needs.
+image:
+  repository: otel/opentelemetry-collector
+# The namespace's default account, without its token: no API access.
+serviceAccount:
+  create: false
+  name: default
+  automountServiceAccountToken: false
+# Only OTLP/HTTP. The chart's other receivers and pipelines are dropped (null).
+ports:
+  otlp:
+    enabled: false
+  jaeger-compact:
+    enabled: false
+  jaeger-thrift:
+    enabled: false
+  jaeger-grpc:
+    enabled: false
+  zipkin:
+    enabled: false
+# VictoriaMetrics stores delta sums as-is, which breaks increase() and rate().
+# Claude Code exports delta by default, so a sender sets
+# OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE=cumulative (the core
+# collector has no deltatocumulative processor).
+config:
+  receivers:
+    jaeger: null
+    zipkin: null
+    prometheus: null
+    otlp:
+      protocols:
+        grpc: null
+  processors:
+    memory_limiter:
+      check_interval: 1s
+      limit_percentage: 80
+      spike_limit_percentage: 20
+  exporters:
+    debug: null
+    otlp_http/victoria-metrics:
+      metrics_endpoint: http://victoria-metrics.observability.svc.cluster.local:8428/opentelemetry/v1/metrics
+      compression: gzip
+  service:
+    pipelines:
+      logs: null
+      traces: null
+      metrics:
+        receivers: [otlp]
+        processors: [memory_limiter, batch]
+        exporters: [otlp_http/victoria-metrics]
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  runAsGroup: 10001
+  seccompProfile:
+    type: RuntimeDefault
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: [ALL]
+# The chart sets GOMEMLIMIT to 80% of this; memory_limiter refuses data
+# (senders retry) before the limit.
+resources:
+  requests:
+    cpu: 20m
+    memory: 64Mi
+    ephemeral-storage: 64Mi
+  limits:
+    cpu: 200m
+    memory: 256Mi
+    ephemeral-storage: 256Mi

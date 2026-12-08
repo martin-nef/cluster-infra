@@ -1,0 +1,62 @@
+# Single-node VictoriaMetrics: stores what the collector pushes (README.md).
+# The names keep the pod label app.kubernetes.io/name=victoria-metrics that
+# networkpolicy.yaml selects.
+nameOverride: victoria-metrics
+# It scrapes only itself, so it needs no API access.
+rbac:
+  create: false
+# The namespace's default account, without its token: no API access.
+serviceAccount:
+  create: false
+  name: default
+  automountToken: false
+server:
+  fullnameOverride: victoria-metrics
+  retentionPeriod: 90d
+  extraArgs:
+    # OTLP names as Prometheus ones (claude_code_token_usage_tokens_total),
+    # which is what Grafana dashboards and PromQL examples use.
+    opentelemetry.usePrometheusNaming: true
+    # Its own metrics (disk, ingestion, dropped rows), for the alerts later.
+    selfScrapeInterval: 30s
+  # local-path: no replicas of data that is only nice to have. It pins the
+  # volume to the node the pod first lands on, so prefer anything but shitbox
+  # and its game servers. A few hundred series fit 5Gi for 90 days many times.
+  persistentVolume:
+    storageClassName: local-path
+    size: 5Gi
+  affinity:
+    nodeAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 100
+          preference:
+            matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: NotIn
+                values: [shitbox]
+  # PodSecurity restricted. The image runs as root by default; it only needs
+  # its data directory.
+  podSecurityContext:
+    enabled: true
+    runAsNonRoot: true
+    runAsUser: 10001
+    runAsGroup: 10001
+    fsGroup: 10001
+    seccompProfile:
+      type: RuntimeDefault
+  securityContext:
+    enabled: true
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    capabilities:
+      drop: [ALL]
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+      ephemeral-storage: 64Mi
+    limits:
+      cpu: 500m
+      # VictoriaMetrics sizes its caches from this (60% by default).
+      memory: 512Mi
+      ephemeral-storage: 256Mi
