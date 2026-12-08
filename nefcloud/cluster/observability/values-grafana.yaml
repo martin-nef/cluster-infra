@@ -1,0 +1,107 @@
+# Grafana at https://grafana.nefcloud.top, behind oauth2-proxy (README.md).
+# Everything comes from git; nothing saved in the UI survives a restart, so
+# there is no database volume.
+nameOverride: grafana
+fullnameOverride: grafana
+# No API access: dashboards and datasources are provisioned from these values,
+# not collected by the sidecar.
+rbac:
+  create: false
+serviceAccount:
+  create: false
+  name: default
+automountServiceAccountToken: false
+testFramework:
+  enabled: false
+persistence:
+  enabled: false
+
+ingress:
+  enabled: true
+  ingressClassName: traefik
+  annotations:
+    traefik.ingress.kubernetes.io/router.middlewares: oauth2-proxy-google@kubernetescrd
+  hosts:
+    - grafana.nefcloud.top
+  path: /
+  pathType: Prefix
+
+grafana.ini:
+  server:
+    root_url: https://grafana.nefcloud.top
+  # oauth2-proxy signs the user in; Traefik's forwardAuth sets
+  # X-Auth-Request-Email from its answer and replaces any value the client
+  # sent. Only Traefik may reach Grafana (networkpolicy.yaml), so the header
+  # can't be forged. oauth2-proxy lets only the owner's address in, so that user
+  # is the org's Admin.
+  auth.proxy:
+    enabled: true
+    header_name: X-Auth-Request-Email
+    header_property: email
+    auto_sign_up: true
+    enable_login_token: false
+  auth:
+    disable_login_form: true
+    disable_signout_menu: true
+  auth.basic:
+    enabled: false
+  users:
+    auto_assign_org_role: Admin
+  # Nothing here may reach the internet.
+  analytics:
+    reporting_enabled: false
+    check_for_updates: false
+    check_for_plugin_updates: false
+  news:
+    news_feed_enabled: false
+  plugins:
+    # Grafana would download its preinstalled plugins at start.
+    preinstall_disabled: true
+
+datasources:
+  datasources.yaml:
+    apiVersion: 1
+    datasources:
+      # VictoriaMetrics speaks the Prometheus query API.
+      - name: VictoriaMetrics
+        uid: victoria-metrics
+        type: prometheus
+        access: proxy
+        url: http://victoria-metrics.observability.svc.cluster.local:8428
+        isDefault: true
+        editable: false
+        jsonData:
+          prometheusType: Prometheus
+          timeInterval: 30s
+
+# PodSecurity restricted; the chart's defaults plus seccomp at pod level.
+securityContext:
+  runAsNonRoot: true
+  runAsUser: 472
+  runAsGroup: 472
+  fsGroup: 472
+  seccompProfile:
+    type: RuntimeDefault
+
+resources:
+  requests:
+    cpu: 20m
+    memory: 128Mi
+    ephemeral-storage: 64Mi
+  limits:
+    cpu: 500m
+    # It uses about 150Mi after start.
+    memory: 384Mi
+    ephemeral-storage: 512Mi
+
+# local-path volumes stay on one node, but Grafana has none: keep it off
+# shitbox and its game servers when it can.
+affinity:
+  nodeAffinity:
+    preferredDuringSchedulingIgnoredDuringExecution:
+      - weight: 100
+        preference:
+          matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: NotIn
+              values: [shitbox]

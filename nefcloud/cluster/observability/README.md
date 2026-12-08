@@ -25,7 +25,7 @@ flowchart LR
     auth["vmauth<br/>:8427 read-only"]
     vm["victoria-metrics<br/>:8428"]
     pvc[("PVC 5Gi<br/>local-path")]
-    graf["Grafana<br/>(step 2)"]
+    graf["Grafana<br/>:3000"]
   end
   agents -- "OTLP/HTTP push" --> col
   app -- "OTLP/HTTP push" --> col
@@ -33,23 +33,25 @@ flowchart LR
   col -- "OTLP/HTTP<br/>/opentelemetry/v1/metrics" --> vm
   auth -- "query paths only" --> vm
   vm --- pvc
-  graf -. "PromQL" .-> vm
+  owner(["owner"]) -- "grafana.nefcloud.top<br/>oauth2-proxy via Traefik" --> graf
+  graf -- "PromQL" --> vm
 ```
 
 1. A sender pushes metrics over OTLP/HTTP (OpenTelemetry Protocol) to the collector. The collector is the only endpoint a sender knows: `http://otel-collector.observability.svc.cluster.local:4318`.
 2. The collector limits its memory (`memory_limiter`), batches the data (`batch`) and forwards it, gzipped, to VictoriaMetrics' OTLP endpoint.
 3. VictoriaMetrics stores each series on its volume for 90 days. It renames OTel metrics to Prometheus names: `claude_code.token.usage` (unit `tokens`) becomes `claude_code_token_usage_tokens_total`.
-4. You read the data with PromQL (Prometheus Query Language). Agents and apps send queries to vmauth: `http://vmauth.observability.svc.cluster.local:8427`. vmauth passes only the query paths on to VictoriaMetrics, so a query client cannot write or delete data. Grafana reads the data from step 2.
+4. You read the data with PromQL (Prometheus Query Language). Agents and apps send queries to vmauth: `http://vmauth.observability.svc.cluster.local:8427`. vmauth passes only the query paths on to VictoriaMetrics, so a query client cannot write or delete data. Grafana reads VictoriaMetrics directly (see *Grafana*).
 
 Everything except the namespace and its NetworkPolicies is an upstream Helm chart, pinned in `helm`, with its values in `values-<release>.yaml`.
 
 | Part | File | What it is |
 |---|---|---|
 | Namespace | `namespace.yaml` | PodSecurity `restricted`. |
-| NetworkPolicies | `networkpolicy.yaml` | Default deny. Allows DNS, pods in any namespace to the collector on 4318 and to vmauth on 8427, and the collector and vmauth to VictoriaMetrics on 8428. Nothing else. |
+| NetworkPolicies | `networkpolicy.yaml` | Default deny. Allows DNS, pods in any namespace to the collector on 4318 and to vmauth on 8427, the collector, vmauth and Grafana to VictoriaMetrics on 8428, and Traefik to Grafana on 3000. Nothing else. |
 | VictoriaMetrics | `values-victoria-metrics.yaml` | Chart `victoria-metrics-single` 0.53.0 (v1.158.0). One replica, a StatefulSet. 50m/128Mi requests, 500m/512Mi limits. Also scrapes its own metrics every 30 s. |
 | OTel collector | `values-otel-collector.yaml` | Chart `opentelemetry-collector` 0.184.3, core distribution 0.166.0, metrics pipeline only. 20m/64Mi requests, 200m/256Mi limits. |
 | vmauth | `values-vmauth.yaml` | Chart `victoria-metrics-auth` 0.48.0 (v1.158.0), VictoriaMetrics' proxy. Passes the read-only query paths only. 10m/32Mi requests, 200m/128Mi limits. |
+| Grafana | `values-grafana.yaml` | Chart `grafana` 14.7.1 from grafana-community (Grafana 13.3.2), behind oauth2-proxy. 20m/128Mi requests, 500m/384Mi limits. |
 | Egress allows | `../../claude-remote/networkpolicy.yaml`; agent-harness and pr-reviewer `deploy/networkpolicy.yaml` | `allow-observability`: the agents' pods may reach the collector and vmauth. |
 
 Flux applies this directory from `main` through `nefcloud/cluster/kustomization.yaml`. It is not a Flux app with its own repo: nothing here is built, and it stays out of the agents' own repos.
@@ -133,6 +135,16 @@ For Claude Code, also set `CLAUDE_CODE_ENABLE_TELEMETRY=1`. Its metrics are `cla
 >
 > Claude Code adds `session.id` to every metric by default. Set `OTEL_METRICS_INCLUDE_SESSION_ID=false` on it.
 
+## Grafana
+
+Open https://grafana.nefcloud.top. oauth2-proxy signs you in with Google, the same way as for Headlamp.
+
+- **Sign-in.** Traefik's `oauth2-proxy-google` middleware asks oauth2-proxy, then sets `X-Auth-Request-Email` on the request and replaces any value the client sent. Grafana's auth proxy trusts that header and creates the user on the first visit, as the org's Admin. Only the addresses in oauth2-proxy's `admin-emails` can sign in. The login form and basic auth are off. The header is safe only because Traefik is the one pod that may reach Grafana (`allow-grafana-from-traefik`).
+- **From git only.** The datasource is provisioned from `values-grafana.yaml`. Grafana has no volume: its SQLite database is on an `emptyDir`, so anything you save in the UI is lost at the next restart. Put dashboards and alert rules in git (a later step).
+- **The datasource.** `VictoriaMetrics` (uid `victoria-metrics`), type Prometheus, reads VictoriaMetrics on 8428 directly, not through vmauth. Why: dashboards send many queries at the same time, and vmauth allows 4. Grafana sends only queries; an Admin could still reach other API paths through Grafana's datasource proxy, and that is the owner.
+- **No internet.** Update checks, analytics, the news feed and plugin downloads are off, and the default-deny policy blocks any other egress.
+- **The chart.** `grafana/helm-charts` deprecated its `grafana` chart; it moved to `grafana-community/helm-charts`, which this uses.
+
 ## Query the metrics
 
 From any pod in the agents' namespaces (or any namespace without default-deny egress), send PromQL to vmauth. No kubectl and no port-forward:
@@ -170,6 +182,6 @@ If it stays at 0, the sender's own log shows why. A connection timeout means a N
 ## Roadmap
 
 1. VictoriaMetrics and the collector (this directory), from upstream Helm charts.
-2. Grafana behind oauth2-proxy, with VictoriaMetrics as its datasource, in this directory.
+2. Grafana behind oauth2-proxy, with VictoriaMetrics as its datasource (this directory).
 3. All the agents send their metrics: Claude Code in claude-remote, the night-shift workers and the pr-reviewer Jobs. Their egress allows are already in place, so this step sets the env vars of *Send metrics from an app*, step 2, in each agent's own repo.
 4. Critical alerts only, each a phone push (ntfy): a game server, nodes, Flux, ingress, the ops broker. No alerts on agent failures or crash loops (owner, 2026-12-08).

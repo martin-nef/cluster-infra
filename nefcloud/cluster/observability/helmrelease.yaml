@@ -216,3 +216,105 @@ spec:
       automountServiceAccountToken: false
       create: false
       name: default
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: grafana
+  namespace: observability
+spec:
+  chart:
+    spec:
+      chart: grafana
+      reconcileStrategy: ChartVersion
+      sourceRef:
+        kind: HelmRepository
+        name: grafana-community
+      version: 14.7.1
+  interval: 10m0s
+  values:
+    affinity:
+      nodeAffinity:
+        preferredDuringSchedulingIgnoredDuringExecution:
+        - preference:
+            matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: NotIn
+              values:
+              - shitbox
+          weight: 100
+    automountServiceAccountToken: false
+    datasources:
+      datasources.yaml:
+        apiVersion: 1
+        datasources:
+        - access: proxy
+          editable: false
+          isDefault: true
+          jsonData:
+            prometheusType: Prometheus
+            timeInterval: 30s
+          name: VictoriaMetrics
+          type: prometheus
+          uid: victoria-metrics
+          url: http://victoria-metrics.observability.svc.cluster.local:8428
+    fullnameOverride: grafana
+    grafana.ini:
+      analytics:
+        check_for_plugin_updates: false
+        check_for_updates: false
+        reporting_enabled: false
+      auth:
+        disable_login_form: true
+        disable_signout_menu: true
+      auth.basic:
+        enabled: false
+      auth.proxy:
+        auto_sign_up: true
+        enable_login_token: false
+        enabled: true
+        header_name: X-Auth-Request-Email
+        header_property: email
+      news:
+        news_feed_enabled: false
+      plugins:
+        preinstall_disabled: true
+      server:
+        root_url: https://grafana.nefcloud.top
+      users:
+        auto_assign_org_role: Admin
+    ingress:
+      annotations:
+        traefik.ingress.kubernetes.io/router.middlewares: oauth2-proxy-google@kubernetescrd
+      enabled: true
+      hosts:
+      - grafana.nefcloud.top
+      ingressClassName: traefik
+      path: /
+      pathType: Prefix
+    nameOverride: grafana
+    persistence:
+      enabled: false
+    rbac:
+      create: false
+    resources:
+      limits:
+        cpu: 500m
+        ephemeral-storage: 512Mi
+        memory: 384Mi
+      requests:
+        cpu: 20m
+        ephemeral-storage: 64Mi
+        memory: 128Mi
+    securityContext:
+      fsGroup: 472
+      runAsGroup: 472
+      runAsNonRoot: true
+      runAsUser: 472
+      seccompProfile:
+        type: RuntimeDefault
+    serviceAccount:
+      create: false
+      name: default
+    testFramework:
+      enabled: false
