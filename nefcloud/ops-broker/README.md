@@ -11,7 +11,7 @@ This directory holds what the broker may do, kept here and out of its own repo s
 | `admission.yaml` | `ops-broker-sops-keys-only`: RBAC can't limit `create` to a name, so this does. In `flux-system`, the broker may only create `<app>-sops-age` Secrets holding exactly one key, `age.agekey`. |
 | `secrets.yaml` | `ops-broker-ntfy`, the ntfy topic URL (SOPS). |
 
-The GitHub App's Secrets (`ops-broker-github-app`, `ops-broker-github-oauth`) are not in git: they live only in the cluster. The agents reach only the broker's API port (8081), through their own egress NetworkPolicies (`nefcloud/claude-remote/`, `nefcloud/night-shift/`).
+The GitHub App's Secrets (`ops-broker-github-app`, `ops-broker-github-oauth`) are not in git: they live only in the cluster. The agents reach only the broker's API port (8081), through their own egress NetworkPolicies (`nefcloud/claude-remote/`, agent-harness `deploy/`).
 
 ## Trade-offs
 
