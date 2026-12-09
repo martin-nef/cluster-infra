@@ -6,6 +6,11 @@ mode: daemonset
 # The k8s distribution: it has the file_log (filelog) receiver; the core one doesn't.
 image:
   repository: otel/opentelemetry-collector-k8s
+  # Pinned by digest: this pod runs as root and reads the nodes' logs, so a
+  # replaced tag must not reach it. It is the multi-arch digest of 0.166.0, the
+  # chart's appVersion. A digest wins over the tag, so change it with the chart
+  # version in ./helm, or the upgrade keeps this image.
+  digest: sha256:63bcccd12e33bc33eccd8b2d207463c983fd1b452c7c6f02d6cb9758c5d553b7
 # The chart's log preset: a file_log receiver on /var/log/pods/*/*/*.log that
 # parses the containerd format and adds the namespace, pod and container
 # names from the path; read-only hostPath mounts; its own logs excluded.

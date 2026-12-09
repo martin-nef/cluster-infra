@@ -49,6 +49,7 @@ spec:
             level: none
     fullnameOverride: log-shipper
     image:
+      digest: sha256:63bcccd12e33bc33eccd8b2d207463c983fd1b452c7c6f02d6cb9758c5d553b7
       repository: otel/opentelemetry-collector-k8s
     mode: daemonset
     nameOverride: log-shipper
