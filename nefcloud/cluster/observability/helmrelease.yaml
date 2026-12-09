@@ -97,6 +97,19 @@ spec:
           - /api/v1/status/tsdb
           - /api/v1/status/buildinfo
           url_prefix: http://victoria-metrics.observability.svc.cluster.local:8428
+        - src_paths:
+          - /select/logsql/query
+          - /select/logsql/hits
+          - /select/logsql/facets
+          - /select/logsql/stats_query
+          - /select/logsql/stats_query_range
+          - /select/logsql/streams
+          - /select/logsql/stream_ids
+          - /select/logsql/stream_field_names
+          - /select/logsql/stream_field_values
+          - /select/logsql/field_names
+          - /select/logsql/field_values
+          url_prefix: http://victoria-logs.observability.svc.cluster.local:9428
     extraArgs:
       httpInternalListenAddr: :8426
     fullnameOverride: vmauth
@@ -338,4 +351,69 @@ spec:
           ephemeral-storage: 16Mi
           memory: 64Mi
     testFramework:
+      enabled: false
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: victoria-logs
+  namespace: observability
+spec:
+  chart:
+    spec:
+      chart: victoria-logs-single
+      reconcileStrategy: ChartVersion
+      sourceRef:
+        kind: HelmRepository
+        name: vm
+      version: 0.13.14
+  interval: 10m0s
+  values:
+    nameOverride: victoria-logs
+    server:
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - preference:
+              matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: NotIn
+                values:
+                - shitbox
+            weight: 100
+      fullnameOverride: victoria-logs
+      persistentVolume:
+        size: 5Gi
+        storageClassName: local-path
+      podSecurityContext:
+        enabled: true
+        fsGroup: 10001
+        runAsGroup: 10001
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      resources:
+        limits:
+          cpu: 500m
+          ephemeral-storage: 256Mi
+          memory: 512Mi
+        requests:
+          cpu: 20m
+          ephemeral-storage: 64Mi
+          memory: 64Mi
+      retentionDiskSpaceUsage: 4GiB
+      retentionPeriod: 30d
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+          - ALL
+        enabled: true
+        readOnlyRootFilesystem: true
+    serviceAccount:
+      automountToken: false
+      create: false
+      name: default
+    vector:
       enabled: false
