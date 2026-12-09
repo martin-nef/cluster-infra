@@ -28,7 +28,8 @@ spec:
     provider: sops
     secretRef:
       name: pr-reviewer-sops-age
-  # Temporary: until the app's own Namespace goes, Flux must never prune it.
+  serviceAccountName: app-pr-reviewer
+  # Temporary: the app repo still has a Namespace, but the one below counts.
   patches:
     - target:
         kind: Namespace
@@ -37,8 +38,7 @@ spec:
         kind: Namespace
         metadata:
           name: pr-reviewer
-          annotations:
-            kustomize.toolkit.fluxcd.io/prune: disabled
+        $patch: delete
 ---
 apiVersion: v1
 kind: Namespace
