@@ -3,14 +3,18 @@
 # there is no database volume.
 nameOverride: grafana
 fullnameOverride: grafana
-# No API access: dashboards and datasources are provisioned from these values,
-# not collected by the sidecar.
+# The dashboard sidecar watches ConfigMaps in every namespace, so the pod gets
+# a token. The chart's own ClusterRole would also read every Secret; the
+# binding points at rbac.yaml's instead, which reads ConfigMaps only.
 rbac:
-  create: false
+  create: true
+  namespaced: false
+  useExistingClusterRole: grafana-read-configmaps
 serviceAccount:
-  create: false
-  name: default
-automountServiceAccountToken: false
+  create: true
+  name: grafana
+  automountServiceAccountToken: true
+automountServiceAccountToken: true
 testFramework:
   enabled: false
 persistence:
@@ -57,6 +61,30 @@ grafana.ini:
   plugins:
     # Grafana would download its preinstalled plugins at start.
     preinstall_disabled: true
+
+# Dashboards: any ConfigMap labelled grafana_dashboard, in any namespace. Apps
+# keep theirs in their own deploy/; the cluster's are in dashboards/ here
+# (README.md, "Add a dashboard").
+sidecar:
+  resources:
+    requests:
+      cpu: 5m
+      memory: 64Mi
+      ephemeral-storage: 16Mi
+    limits:
+      cpu: 100m
+      memory: 128Mi
+      ephemeral-storage: 64Mi
+  dashboards:
+    enabled: true
+    label: grafana_dashboard
+    searchNamespace: ALL
+    resource: configmap
+    # The reload call needs Grafana's admin password, and basic auth is off.
+    # Grafana rescans the folder every 30s instead.
+    skipReload: true
+    provider:
+      allowUiUpdates: false
 
 datasources:
   datasources.yaml:
