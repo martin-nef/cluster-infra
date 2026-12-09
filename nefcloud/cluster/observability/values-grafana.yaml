@@ -101,6 +101,42 @@ datasources:
         jsonData:
           prometheusType: Prometheus
           timeInterval: 30s
+      # Logs, through the plugin below. vmauth, not VictoriaLogs itself: it
+      # passes reads only, so the plugin can't write or delete logs.
+      - name: VictoriaLogs
+        uid: victoria-logs
+        type: victoriametrics-logs-datasource
+        access: proxy
+        url: http://vmauth.observability.svc.cluster.local:8427
+        editable: false
+
+# The VictoriaLogs plugin isn't in Grafana's image, and Grafana has no
+# internet to download it. Our own image carries it (martin-nef/grafana-plugins:
+# pinned and checksummed), and this copies it in at start. Pinned by digest;
+# the tag is only for people.
+extraInitContainers:
+  - name: plugins
+    image: ghcr.io/martin-nef/grafana-plugins:1.0.0@sha256:8b01d9435b036f7177b9a0e740822e17566a1053ad9ce4ae924da71520c59a4c
+    command: [cp, -R, /plugins, /target/]  # into /var/lib/grafana/plugins
+    securityContext:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities:
+        drop: [ALL]
+      seccompProfile:
+        type: RuntimeDefault
+    resources:
+      requests:
+        cpu: 10m
+        memory: 16Mi
+      limits:
+        cpu: 500m
+        # The copy is 213 MB; page cache counts here but is reclaimed.
+        memory: 64Mi
+        ephemeral-storage: 512Mi
+    volumeMounts:
+      - name: storage
+        mountPath: /target
 
 # PodSecurity restricted; the chart's defaults plus seccomp at pod level.
 securityContext:
@@ -120,7 +156,8 @@ resources:
     cpu: 500m
     # It uses about 150Mi after start.
     memory: 384Mi
-    ephemeral-storage: 512Mi
+    # About 220 MB of it is the plugin.
+    ephemeral-storage: 768Mi
 
 # local-path volumes stay on one node, but Grafana has none: keep it off
 # shitbox and its game servers when it can.
