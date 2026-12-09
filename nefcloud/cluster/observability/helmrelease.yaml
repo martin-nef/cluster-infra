@@ -34,9 +34,9 @@ spec:
         opentelemetry.usePrometheusNaming: true
         selfScrapeInterval: 30s
       fullnameOverride: victoria-metrics
+      mode: deployment
       persistentVolume:
-        size: 5Gi
-        storageClassName: local-path
+        existingClaim: victoria-metrics
       podSecurityContext:
         enabled: true
         fsGroup: 10001

@@ -8,4 +8,17 @@ resources:
   - namespace.yaml
   - networkpolicy.yaml
   - helmrepo.yaml
+  - pvc.yaml
   - helmrelease.yaml
+# Retry a failed install. The first install meets the handwritten Deployments
+# and Services of the same names until Flux prunes them; without retries a
+# failed install would stay failed.
+patches:
+  - target:
+      kind: HelmRelease
+    patch: |
+      - op: add
+        path: /spec/install
+        value:
+          remediation:
+            retries: 5
