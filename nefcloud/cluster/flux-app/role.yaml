@@ -1,0 +1,36 @@
+# What an app's Flux account may do. Each app's file in nefcloud/apps/ binds it
+# in that app's namespace only. Read before adding a kind:
+# - No Flux (HelmRelease, Kustomization) or k3s HelmChart kinds: their
+#   controllers run as cluster admin, so either is a way out of the namespace.
+#   The built-in edit and admin roles include Flux's, so don't bind those.
+# - No escalate or bind: an app can't grant more than this role has.
+# - Namespace: read only. Its Pod Security label is a limit.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: flux-app
+rules:
+  - apiGroups: [""]
+    resources: [namespaces]
+    verbs: [get]
+  - apiGroups: [""]
+    resources: [configmaps, secrets, services, serviceaccounts, persistentvolumeclaims, resourcequotas, limitranges]
+    verbs: &all [get, list, watch, create, update, patch, delete]
+  - apiGroups: [apps]
+    resources: [deployments, statefulsets, daemonsets]
+    verbs: *all
+  - apiGroups: [batch]
+    resources: [jobs, cronjobs]
+    verbs: *all
+  - apiGroups: [policy]
+    resources: [poddisruptionbudgets]
+    verbs: *all
+  - apiGroups: [networking.k8s.io]
+    resources: [ingresses, networkpolicies]
+    verbs: *all
+  - apiGroups: [traefik.io]
+    resources: [ingressroutes, ingressroutetcps, ingressrouteudps, middlewares, middlewaretcps]
+    verbs: *all
+  - apiGroups: [rbac.authorization.k8s.io]
+    resources: [roles, rolebindings]
+    verbs: *all
