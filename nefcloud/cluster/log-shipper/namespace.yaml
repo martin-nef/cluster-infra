@@ -1,0 +1,10 @@
+# privileged: the shipper mounts the nodes' /var/log/pods (hostPath, read-only),
+# which baseline and restricted forbid. Nothing else runs here, so keep this
+# namespace to the shipper alone (README.md).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: log-shipper
+  labels:
+    pod-security.kubernetes.io/enforce: privileged
+    pod-security.kubernetes.io/enforce-version: latest

@@ -258,3 +258,25 @@ spec:
         - ipBlock: {cidr: 100.64.0.0/10}
       ports:
         - {protocol: TCP, port: 6443}
+---
+# The node log shipper (../log-shipper/) pushes pod logs to VictoriaLogs.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-victoria-logs-from-log-shipper
+  namespace: observability
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: victoria-logs
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: log-shipper
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: log-shipper
+      ports:
+        - {protocol: TCP, port: 9428}

@@ -1,0 +1,91 @@
+# One collector per node (a DaemonSet) tails that node's container logs in
+# /var/log/pods and sends them to VictoriaLogs over OTLP/HTTP (README.md).
+nameOverride: log-shipper
+fullnameOverride: log-shipper
+mode: daemonset
+# The k8s distribution: it has the file_log (filelog) receiver; the core one doesn't.
+image:
+  repository: otel/opentelemetry-collector-k8s
+# The chart's log preset: a file_log receiver on /var/log/pods/*/*/*.log that
+# parses the containerd format and adds the namespace, pod and container
+# names from the path; read-only hostPath mounts; its own logs excluded.
+# No checkpoints: they need a writable hostPath. After a restart it starts at
+# the end of each file, so lines written while it was down are not shipped.
+presets:
+  logsCollection:
+    enabled: true
+    includeCollectorLogs: false
+    storeCheckpoints: false
+# No API access: the namespace, pod and container names come from the path.
+serviceAccount:
+  create: false
+  name: default
+  automountServiceAccountToken: false
+# Nothing connects to it: no receivers with ports.
+ports:
+  otlp:
+    enabled: false
+  otlp-http:
+    enabled: false
+  jaeger-compact:
+    enabled: false
+  jaeger-thrift:
+    enabled: false
+  jaeger-grpc:
+    enabled: false
+  zipkin:
+    enabled: false
+  metrics:
+    enabled: false
+config:
+  receivers:
+    jaeger: null
+    zipkin: null
+    prometheus: null
+    otlp: null
+  processors:
+    memory_limiter:
+      check_interval: 1s
+      limit_percentage: 80
+      spike_limit_percentage: 20
+  exporters:
+    debug: null
+    otlp_http/victoria-logs:
+      logs_endpoint: http://victoria-logs.observability.svc.cluster.local:9428/insert/opentelemetry/v1/logs
+      compression: gzip
+  service:
+    telemetry:
+      metrics:
+        level: none
+    pipelines:
+      metrics: null
+      traces: null
+      logs:
+        receivers: [file_log]
+        processors: [memory_limiter, batch]
+        exporters: [otlp_http/victoria-logs]
+# The log files are root's (0640), so it runs as root, but with no
+# capabilities, no privilege escalation and a read-only root filesystem. The
+# hostPath mounts are read-only.
+podSecurityContext:
+  runAsUser: 0
+  runAsGroup: 0
+  seccompProfile:
+    type: RuntimeDefault
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: [ALL]
+# Only on the nodes that run apps (oci-big-1, shitbox). The low-RAM nodes are
+# tainted and run no app pods, so no tolerations.
+tolerations: []
+resources:
+  requests:
+    cpu: 20m
+    memory: 64Mi
+    ephemeral-storage: 32Mi
+  limits:
+    cpu: 200m
+    memory: 192Mi
+    ephemeral-storage: 128Mi
