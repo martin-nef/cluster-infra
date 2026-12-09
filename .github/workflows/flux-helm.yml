@@ -5,8 +5,8 @@ on:
     branches:
       - main
     paths:
-      - nefcloud/*/helm
-      - nefcloud/*/values*.yaml
+      - nefcloud/cluster/*/helm
+      - nefcloud/cluster/*/values*.yaml
       - flux-helm.sh
       - .github/workflows/flux-helm.yml
   workflow_dispatch:

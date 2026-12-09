@@ -1,8 +1,12 @@
-# Cluster services as upstream Helm releases: one directory per service, each
-# with a ./helm file that flux-helm.sh (ROOT=nefcloud/cluster) turns into Flux
-# manifests.
+# The services every app shares, one directory each. A ./helm file in one is
+# turned into Flux manifests by flux-helm.sh.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
+  - tailscale
+  - oauth2-proxy
+  - cloudflared
+  - traefik
+  - headlamp
   - observability
   - log-shipper

@@ -1,7 +1,7 @@
 #!/bin/sh
 # Turn "helm install" guides into Flux manifests and raise a PR with the result.
 #
-# Inputs are plain text files at nefcloud/<dir>/helm holding the helm commands
+# Inputs are plain text files at nefcloud/cluster/<dir>/helm holding the helm commands
 # a guide tells you to run (comments, blank lines, `\` continuations and
 # non-helm lines such as `kubectl get pod` are fine):
 #
@@ -14,7 +14,7 @@
 #   helmrelease.yaml  HelmRelease per `helm install|upgrade`
 #   namespace.yaml    only for releases passing --create-namespace
 # and makes sure they are listed in <dir>/kustomization.yaml (created if
-# missing) and <dir> in nefcloud/kustomization.yaml. Existing entries are never
+# missing) and <dir> in nefcloud/cluster/kustomization.yaml. Existing entries are never
 # removed. The generated files are overwritten on every run, so edit the `helm`
 # file, not them. The `helm` file is only parsed, never executed.
 #
@@ -52,7 +52,7 @@
 # Configuration (environment, defaults below):
 #   OWNER REPO BASE_BRANCH PR_BRANCH   where to read from and open the PR
 #   REPO_URL      any git URL to clone instead of GitHub (e.g. a local path)
-#   ROOT          directory scanned for */helm (default nefcloud)
+#   ROOT          directory scanned for */helm (default nefcloud/cluster)
 #   REPO_INTERVAL RELEASE_INTERVAL     reconcile intervals of the generated objects
 #   FLUX_VERSION  fail unless the flux CLI is exactly this version; the CLI
 #                 decides the apiVersions and layout of the generated objects
@@ -73,7 +73,7 @@ main() {
   REPO="${REPO:-cluster-infra}"
   BASE_BRANCH="${BASE_BRANCH:-main}"
   PR_BRANCH="${PR_BRANCH:-flux-helm-sync}"
-  ROOT="${ROOT:-nefcloud}"
+  ROOT="${ROOT:-nefcloud/cluster}"
   HELM_FILE=helm
   REPO_INTERVAL="${REPO_INTERVAL:-12h}"
   RELEASE_INTERVAL="${RELEASE_INTERVAL:-10m}"
@@ -243,7 +243,7 @@ tokenize() {
   ' "$1"
 }
 
-# Regenerate the manifests for one nefcloud/<dir>/helm. Sets the per-directory
+# Regenerate the manifests for one $ROOT/<dir>/helm. Sets the per-directory
 # state the helpers below read: CUR_DIR, CUR_FILE, STATE (scratch files) and
 # CMD_OPS (the current command contained shell operators).
 sync_dir() {

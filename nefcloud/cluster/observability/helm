@@ -1,5 +1,5 @@
 # Upstream charts for the metrics stack (README.md). flux-helm.sh turns this
-# into helmrepo.yaml and helmrelease.yaml; run it with ROOT=nefcloud/cluster.
+# into helmrepo.yaml and helmrelease.yaml.
 # The release names are the Service names senders use, so keep them.
 helm repo add vm https://victoriametrics.github.io/helm-charts/
 helm repo add open-telemetry https://open-telemetry.github.io/opentelemetry-helm-charts

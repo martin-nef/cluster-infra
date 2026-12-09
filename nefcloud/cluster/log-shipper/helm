@@ -1,6 +1,5 @@
 # The node log shipper (README.md): the OTel collector chart as a DaemonSet.
-# flux-helm.sh turns this into helmrepo.yaml and helmrelease.yaml; run it with
-# ROOT=nefcloud/cluster.
+# flux-helm.sh turns this into helmrepo.yaml and helmrelease.yaml.
 helm repo add open-telemetry https://open-telemetry.github.io/opentelemetry-helm-charts
 helm upgrade --install log-shipper open-telemetry/opentelemetry-collector \
   --namespace log-shipper --version 0.184.3 -f values.yaml

@@ -54,13 +54,13 @@ ansible-vault edit path/to/vault.yml
 
 ### Add or update a Helm chart
 
-Helm charts are managed from plain text files at `nefcloud/<dir>/helm` holding the
+Helm charts are managed from plain text files at `nefcloud/cluster/<dir>/helm` holding the
 `helm repo add` / `helm install` commands from the chart's install guide. `flux-helm.sh`
 (run by `.github/workflows/flux-helm.yml` on a GitHub-hosted runner when such a file changes on `main`)
 translates them into Flux `HelmRepository` + `HelmRelease` manifests next to the file,
 updates the `kustomization.yaml` files, and opens a PR (branch `flux-helm-sync`) with the result.
 
-`nefcloud/tailscale/helm`:
+`nefcloud/cluster/tailscale/helm`:
 
 ```
 helm repo add tailscale https://pkgs.tailscale.com/helmcharts

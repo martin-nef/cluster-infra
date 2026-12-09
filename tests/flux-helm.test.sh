@@ -32,6 +32,8 @@ trap 'rm -rf "$WORK"' EXIT
 export TMPDIR="$WORK/tmp"
 mkdir "$TMPDIR"
 # Reproducible commits that ignore the developer's git config (signing, hooks, ...).
+# The test repos keep their helm files in nefcloud/<dir>/.
+export ROOT=nefcloud
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null
 export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.com
 export GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.com
