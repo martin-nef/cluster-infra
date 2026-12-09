@@ -4,7 +4,7 @@ Important! Do not `kubectl apply`. Everything under nefcloud/ is managed through
 
 ## What goes where
 
-This repo holds cluster-wide config only: the nodes, cluster services every app shares (Flux, Traefik, Tailscale, the ops broker), and, for each Flux app, only what Flux needs:
+This repo holds cluster-wide config only: the nodes, cluster services every app shares (Flux, Traefik, Tailscale), and, for each Flux app, only what Flux needs:
 
 - `nefcloud/apps/<name>.yaml` (generated, see below) and its line in `flux-apps`;
 - the app's SOPS key for Flux (`<name>-sops-age`, see below).
