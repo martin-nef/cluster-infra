@@ -9,3 +9,6 @@ helm upgrade --install vmauth vm/victoria-metrics-auth \
   --namespace observability --version 0.48.0 -f values-vmauth.yaml
 helm upgrade --install otel-collector open-telemetry/opentelemetry-collector \
   --namespace observability --version 0.184.3 -f values-otel-collector.yaml
+helm repo add grafana-community https://grafana-community.github.io/helm-charts
+helm upgrade --install grafana grafana-community/grafana \
+  --namespace observability --version 14.7.1 -f values-grafana.yaml
