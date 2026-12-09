@@ -271,6 +271,39 @@ spec:
           type: prometheus
           uid: victoria-metrics
           url: http://victoria-metrics.observability.svc.cluster.local:8428
+        - access: proxy
+          editable: false
+          name: VictoriaLogs
+          type: victoriametrics-logs-datasource
+          uid: victoria-logs
+          url: http://vmauth.observability.svc.cluster.local:8427
+    extraInitContainers:
+    - command:
+      - cp
+      - -R
+      - /plugins
+      - /target/
+      image: ghcr.io/martin-nef/grafana-plugins:1.0.0@sha256:8b01d9435b036f7177b9a0e740822e17566a1053ad9ce4ae924da71520c59a4c
+      name: plugins
+      resources:
+        limits:
+          cpu: 500m
+          ephemeral-storage: 512Mi
+          memory: 64Mi
+        requests:
+          cpu: 10m
+          memory: 16Mi
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+          - ALL
+        readOnlyRootFilesystem: true
+        seccompProfile:
+          type: RuntimeDefault
+      volumeMounts:
+      - mountPath: /target
+        name: storage
     fullnameOverride: grafana
     grafana.ini:
       analytics:
@@ -315,7 +348,7 @@ spec:
     resources:
       limits:
         cpu: 500m
-        ephemeral-storage: 512Mi
+        ephemeral-storage: 768Mi
         memory: 384Mi
       requests:
         cpu: 20m

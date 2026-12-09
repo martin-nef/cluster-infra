@@ -47,7 +47,7 @@ Everything except the namespace, its NetworkPolicies, one ClusterRole and the da
 | Part | File | What it is |
 |---|---|---|
 | Namespace | `namespace.yaml` | PodSecurity `restricted`. |
-| NetworkPolicies | `networkpolicy.yaml` | Default deny. Allows DNS, pods in any namespace to the collector on 4318 and to vmauth on 8427, the collector, vmauth and Grafana to VictoriaMetrics on 8428, Traefik to Grafana on 3000, Grafana to the apiserver on 6443, and vmauth to VictoriaLogs on 9428. Nothing else. |
+| NetworkPolicies | `networkpolicy.yaml` | Default deny. Allows DNS, pods in any namespace to the collector on 4318 and to vmauth on 8427, the collector, vmauth and Grafana to VictoriaMetrics on 8428, Traefik to Grafana on 3000, Grafana to the apiserver on 6443 and to vmauth on 8427, and vmauth and the log shipper to VictoriaLogs on 9428. Nothing else. |
 | VictoriaMetrics | `values-victoria-metrics.yaml` | Chart `victoria-metrics-single` 0.53.0 (v1.158.0). One replica, a Deployment (`Recreate`) on the PVC in `pvc.yaml`, which keeps the data from before the chart. 50m/128Mi requests, 500m/512Mi limits. Also scrapes its own metrics every 30 s. |
 | OTel collector | `values-otel-collector.yaml` | Chart `opentelemetry-collector` 0.184.3, core distribution 0.166.0, metrics pipeline only. 20m/64Mi requests, 200m/256Mi limits. |
 | vmauth | `values-vmauth.yaml` | Chart `victoria-metrics-auth` 0.48.0 (v1.158.0), VictoriaMetrics' proxy. Passes the read-only query paths only, PromQL and LogsQL. 10m/32Mi requests, 200m/128Mi limits. |
@@ -208,7 +208,9 @@ curl -s $L/query --data-urlencode 'query=_time:1h error'
 curl -s $L/streams --data-urlencode 'query=*'
 ```
 
-vmauth passes `query`, `hits`, `facets`, `stats_query`, `stats_query_range`, `streams`, `stream_ids`, `stream_field_names`, `stream_field_values`, `field_names` and `field_values`. It refuses `tail`, which streams until the client hangs up and would hold one of its 4 request slots. It also refuses inserts, deletes and the web UI. Grafana has no logs datasource yet: the VictoriaLogs plugin is a download, and Grafana has no internet.
+vmauth passes `query`, `hits`, `facets`, `stats_query`, `stats_query_range`, `streams`, `stream_ids`, `stream_field_names`, `stream_field_values`, `field_names` and `field_values`. It refuses `tail`, which streams until the client hangs up and would hold one of its 4 request slots. It also refuses inserts, deletes and the web UI.
+
+**In Grafana:** *Explore*, data source *VictoriaLogs*, then LogsQL. For example `_time:1h k8s.namespace.name:night-shift`. There is no live tail, because vmauth refuses `tail`. The plugin comes from our own image, [martin-nef/grafana-plugins](https://github.com/martin-nef/grafana-plugins), which an init container copies in, so Grafana needs no internet.
 
 ## Limits
 
