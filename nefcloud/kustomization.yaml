@@ -8,6 +8,5 @@ resources:
   - cloudflared
   - traefik
   - headlamp
-  - claude-remote
   - ops-broker
   - cluster

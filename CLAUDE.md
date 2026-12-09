@@ -11,8 +11,6 @@ This repo holds cluster-wide config only: the nodes, cluster services every app 
 
 Everything else of a Flux app goes in its own repo's `deploy/`, including its namespace, RBAC and NetworkPolicy. Changes to RBAC, NetworkPolicy, quotas and admission there still wait for the owner (ops-broker `code-triggers.json`), so an agent can't widen its own app's limits alone.
 
-Apps registered before this rule keep a `nefcloud/<name>/` with their namespace, RBAC and NetworkPolicy; change those here until they move. New apps don't get one.
-
 ## Adding a new Flux app
 
 An app is its own GitHub repo under `martin-nef/` with its manifests in `deploy/`. Registering it here is one line plus CI. Do not hand-write `nefcloud/apps/<name>.yaml` for a new app, `flux.sh` generates it.

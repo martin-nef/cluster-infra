@@ -1,4 +1,4 @@
-# Default deny, then one policy per exception, as in claude-remote/. Nothing
+# Default deny, then one policy per exception, as in the agents' `deploy/networkpolicy.yaml`. Nothing
 # here needs the internet. VictoriaMetrics' HTTP API has no auth (anyone who
 # reaches it can write or delete series), so only the collector, vmauth and
 # Grafana may reach it; only Traefik may reach Grafana, and Grafana reaches
@@ -240,7 +240,7 @@ spec:
         - {protocol: TCP, port: 8428}
 ---
 # Grafana's dashboard sidecar watches ConfigMaps through the apiserver. As in
-# claude-remote/: NetworkPolicy sees the Service's endpoints (the k3s servers'
+# claude-remote `deploy/networkpolicy.yaml`: NetworkPolicy sees the Service's endpoints (the k3s servers'
 # tailnet IPs, port 6443), so allow 6443 on the tailnet range, where only k3s
 # servers listen on it.
 apiVersion: networking.k8s.io/v1
