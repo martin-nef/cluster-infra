@@ -10,4 +10,4 @@ resources:
   - headlamp
   - claude-remote
   - ops-broker
-  - observability
+  - cluster

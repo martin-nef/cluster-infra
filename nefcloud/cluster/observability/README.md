@@ -8,7 +8,7 @@ The agents run unattended, and today nothing records what they did or what it co
 
 - see token use and cost per day, per model and per agent;
 - see how often the agents run, and how often they fail or hit a limit;
-- alert when claude-remote waits for setup or crash-loops (roadmap step 4).
+- alert on the few things the owner must know at once: a game server, nodes, Flux, ingress, the ops broker (roadmap step 4).
 
 Nothing in the cluster collected metrics before this. Three options were on the table (roadmap item *Observability*, 2026-11-01): in-cluster, Grafana Cloud, or alerts only. The owner chose in-cluster, so usage data stays home. The cost is 224 MiB of RAM requested (896 MiB at most) beside the game servers.
 
@@ -41,21 +41,31 @@ flowchart LR
 3. VictoriaMetrics stores each series on its volume for 90 days. It renames OTel metrics to Prometheus names: `claude_code.token.usage` (unit `tokens`) becomes `claude_code_token_usage_tokens_total`.
 4. You read the data with PromQL (Prometheus Query Language). Agents and apps send queries to vmauth: `http://vmauth.observability.svc.cluster.local:8427`. vmauth passes only the query paths on to VictoriaMetrics, so a query client cannot write or delete data. Grafana reads the data from step 2.
 
+Everything except the namespace and its NetworkPolicies is an upstream Helm chart, pinned in `helm`, with its values in `values-<release>.yaml`.
+
 | Part | File | What it is |
 |---|---|---|
 | Namespace | `namespace.yaml` | PodSecurity `restricted`. |
 | NetworkPolicies | `networkpolicy.yaml` | Default deny. Allows DNS, pods in any namespace to the collector on 4318 and to vmauth on 8427, and the collector and vmauth to VictoriaMetrics on 8428. Nothing else. |
-| VictoriaMetrics | `victoria-metrics.yaml` | Single-node v1.155.0, one replica, `Recreate`. 50m/128Mi requests, 500m/512Mi limits. Also scrapes its own metrics every 30 s. |
-| OTel collector | `otel-collector.yaml`, `otel-collector-config.yaml` | Core distribution 0.164.0, metrics pipeline only. 20m/64Mi requests, 200m/256Mi limits. |
-| vmauth | `vmauth.yaml`, `vmauth-config.yaml` | v1.155.0, VictoriaMetrics' proxy. Passes the read-only query paths only. 10m/32Mi requests, 200m/128Mi limits. |
-| Egress allows | `../claude-remote/networkpolicy.yaml`; agent-harness and pr-reviewer `deploy/networkpolicy.yaml` | `allow-observability`: the agents' pods may reach the collector and vmauth. |
+| VictoriaMetrics | `values-victoria-metrics.yaml` | Chart `victoria-metrics-single` 0.53.0 (v1.158.0). One replica, a Deployment (`Recreate`) on the PVC in `pvc.yaml`, which keeps the data from before the chart. 50m/128Mi requests, 500m/512Mi limits. Also scrapes its own metrics every 30 s. |
+| OTel collector | `values-otel-collector.yaml` | Chart `opentelemetry-collector` 0.184.3, core distribution 0.166.0, metrics pipeline only. 20m/64Mi requests, 200m/256Mi limits. |
+| vmauth | `values-vmauth.yaml` | Chart `victoria-metrics-auth` 0.48.0 (v1.158.0), VictoriaMetrics' proxy. Passes the read-only query paths only. 10m/32Mi requests, 200m/128Mi limits. |
+| Egress allows | `../../claude-remote/networkpolicy.yaml`; agent-harness and pr-reviewer `deploy/networkpolicy.yaml` | `allow-observability`: the agents' pods may reach the collector and vmauth. |
 
-Flux applies this directory from `main` through `nefcloud/kustomization.yaml`, as plain manifests. It is not a Flux app with its own repo: nothing here is built, and it stays out of the agents' own repos.
+Flux applies this directory from `main` through `nefcloud/cluster/kustomization.yaml`. It is not a Flux app with its own repo: nothing here is built, and it stays out of the agents' own repos.
+
+The release names (`victoria-metrics`, `otel-collector`, `vmauth`) are the Service names that senders use, and the values keep the pod label `app.kubernetes.io/name` equal to them, which the NetworkPolicies select. Do not rename them.
+
+### Change a chart or its values
+
+1. Edit `helm` (chart version) or a `values-*.yaml` file.
+2. Regenerate `helmrepo.yaml` and `helmrelease.yaml` with `flux-helm.sh` (repo README, *Add or update a Helm chart*). The Flux Helm workflow scans `nefcloud/*/helm` only, so for now run it yourself with `ROOT=nefcloud/cluster`, for example: `DRY_RUN=0 OPEN_PR=0 REPO_URL=<your checkout> BASE_BRANCH=<your branch> PR_BRANCH=<scratch branch> ROOT=nefcloud/cluster FLUX_VERSION=2.8.6 ./flux-helm.sh`. Then take the files from `<scratch branch>`.
+3. Commit all of it in one PR.
 
 ## Design decisions
 
 - **A collector in front of the database.** VictoriaMetrics' HTTP API has no authentication: anyone who reaches it can write or delete series. So senders never reach it; only the collector does. The collector also lets us change the backend, or add processing, without a change in any sender.
-- **vmauth for queries.** Agents must run PromQL, but VictoriaMetrics serves queries, writes and deletes on the same port. vmauth is VictoriaMetrics' own proxy. Its config (`vmauth-config.yaml`) lists the query paths: `/api/v1/query`, `query_range`, `series`, `labels`, `label/<name>/values`, `metadata`, `status/tsdb` and `status/buildinfo`. It refuses every other path, for example `/api/v1/import`, `/opentelemetry/...`, `/api/v1/admin/tsdb/delete_series` and `/api/v1/export`. It also limits clients to 4 queries at a time. vmauth's own endpoints (`/-/reload`, `/flags`, `/metrics`) are on port 8426, and no NetworkPolicy opens it.
+- **vmauth for queries.** Agents must run PromQL, but VictoriaMetrics serves queries, writes and deletes on the same port. vmauth is VictoriaMetrics' own proxy. Its config (`config` in `values-vmauth.yaml`) lists the query paths: `/api/v1/query`, `query_range`, `series`, `labels`, `label/<name>/values`, `metadata`, `status/tsdb` and `status/buildinfo`. It refuses every other path, for example `/api/v1/import`, `/opentelemetry/...`, `/api/v1/admin/tsdb/delete_series` and `/api/v1/export`. It also limits clients to 4 queries at a time. vmauth's own endpoints (`/-/reload`, `/flags`, `/metrics`) are on port 8426, and no NetworkPolicy opens it.
 - **VictoriaMetrics, not Prometheus.** One small multi-arch binary with OTLP ingest, retention and a query UI built in. VictoriaMetrics' own benchmarks show it uses less RAM and disk than Prometheus for the same series. At our size (a few hundred series) both are small, so that is not the main reason. Both need cumulative counters from OTLP senders (see *Cumulative temporality*): Prometheus' OTLP receiver also cannot use delta sums without an experimental flag. So that limit does not favour either one.
 - **Push first, scrape later.** Claude Code pushes OTLP, and pods with a short life (Jobs, the night-shift pod) finish before a scraper sees them. Scraping is not closed off: VictoriaMetrics can scrape Prometheus `/metrics` endpoints itself (`-promscrape.config`; it already scrapes itself). Nothing else is scraped yet. To scrape an app, add a scrape config and an egress allow from VictoriaMetrics to the app. Step 4 needs this for kube-state-metrics (pod states).
 - **local-path storage.** The data is useful but not critical, so it has no replicas. local-path pins the volume to the node where the pod first starts, so the pod prefers any node other than shitbox and its game servers.
@@ -152,14 +162,14 @@ If it stays at 0, the sender's own log shows why. A connection timeout means a N
 ## Limits
 
 - **Metrics only.** Claude Code sends per-tool decisions as events (OTel logs), and only `code_edit_tool.decision` is a metric. To count all tool decisions we need a logs backend (for example VictoriaLogs). That is the owner's decision.
-- **No pod state yet.** The step 4 alerts (setup wait, crash loop) need pod-state metrics from kube-state-metrics or a kubelet scrape. Nothing provides them yet.
+- **No pod state yet.** Alerts on pods (step 4) need pod-state metrics from kube-state-metrics or a kubelet scrape. Nothing provides them yet.
 - **One replica each.** A collector restart drops the batch in memory; senders retry. A VictoriaMetrics restart pauses ingestion and queries for a few seconds. A vmauth restart pauses queries only.
 - **The volume does not grow.** local-path cannot expand a PVC. 5Gi holds the Claude Code counters (a few hundred series) for 90 days many times over. More data means a new, larger PVC.
 - **Any pod can push and query.** The collector and vmauth accept pods from every namespace. Some of those pods run code we did not write: game servers, and the tests that pr-reviewer runs. Such a pod can send junk series, which costs disk until retention removes them, and can read the agents' usage data. It cannot delete or change stored data. If this becomes a problem, limit the senders to a namespace label.
 
 ## Roadmap
 
-1. VictoriaMetrics and the collector (this directory).
-2. Grafana behind oauth2-proxy, with VictoriaMetrics as its datasource.
+1. VictoriaMetrics and the collector (this directory), from upstream Helm charts.
+2. Grafana behind oauth2-proxy, with VictoriaMetrics as its datasource, in this directory.
 3. All the agents send their metrics: Claude Code in claude-remote, the night-shift workers and the pr-reviewer Jobs. Their egress allows are already in place, so this step sets the env vars of *Send metrics from an app*, step 2, in each agent's own repo.
-4. Alerts for setup wait, crash loops, and failed or `limited` agent runs.
+4. Critical alerts only, each a phone push (ntfy): a game server, nodes, Flux, ingress, the ops broker. No alerts on agent failures or crash loops (owner, 2026-12-08).

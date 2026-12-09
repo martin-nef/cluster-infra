@@ -1,0 +1,62 @@
+# Single-node VictoriaMetrics: stores what the collector pushes (README.md).
+# The names keep the pod label app.kubernetes.io/name=victoria-metrics that
+# networkpolicy.yaml selects.
+nameOverride: victoria-metrics
+# It scrapes only itself, so it needs no API access.
+rbac:
+  create: false
+# The namespace's default account, without its token: no API access.
+serviceAccount:
+  create: false
+  name: default
+  automountToken: false
+server:
+  fullnameOverride: victoria-metrics
+  retentionPeriod: 90d
+  extraArgs:
+    # OTLP names as Prometheus ones (claude_code_token_usage_tokens_total),
+    # which is what Grafana dashboards and PromQL examples use.
+    opentelemetry.usePrometheusNaming: true
+    # Its own metrics (disk, ingestion, dropped rows), for the alerts later.
+    selfScrapeInterval: 30s
+  # A Deployment on the existing PVC (pvc.yaml), as before the move to the
+  # chart: the chart's default StatefulSet would start on a new, empty volume
+  # and the old one would be pruned with the data since 2026-11-23.
+  mode: deployment
+  persistentVolume:
+    existingClaim: victoria-metrics
+  affinity:
+    nodeAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 100
+          preference:
+            matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: NotIn
+                values: [shitbox]
+  # PodSecurity restricted. The image runs as root by default; it only needs
+  # its data directory.
+  podSecurityContext:
+    enabled: true
+    runAsNonRoot: true
+    runAsUser: 10001
+    runAsGroup: 10001
+    fsGroup: 10001
+    seccompProfile:
+      type: RuntimeDefault
+  securityContext:
+    enabled: true
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    capabilities:
+      drop: [ALL]
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+      ephemeral-storage: 64Mi
+    limits:
+      cpu: 500m
+      # VictoriaMetrics sizes its caches from this (60% by default).
+      memory: 512Mi
+      ephemeral-storage: 256Mi
