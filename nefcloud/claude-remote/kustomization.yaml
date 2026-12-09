@@ -1,10 +1,9 @@
-# The sandbox of the always-on Claude Code agent (martin-nef/claude-remote).
-# It lives here, not in the app repo, because the agent can open PRs to its own
-# repo: whatever limits it must not be changeable from there. The app repo's
-# deploy/ is applied as claude-remote-deployer (see rbac.yaml), which can only
-# manage the workload inside the namespace.
+# The sandbox of the always-on Claude Code agent. Moving to martin-nef/claude-remote
+# deploy/: Flux must not prune these when this directory goes.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
+commonAnnotations:
+  kustomize.toolkit.fluxcd.io/prune: disabled
 resources:
   - namespace.yaml
   - rbac.yaml
