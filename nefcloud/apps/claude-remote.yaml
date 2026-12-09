@@ -28,11 +28,6 @@ spec:
     provider: sops
     secretRef:
       name: claude-remote-sops-age
-  # The agent can open PRs to its own repo, so Flux applies it as an account
-  # that can only manage its workload in its namespace; the sandbox itself
-  # (RBAC, NetworkPolicy) is nefcloud/claude-remote/ in this repo.
-  serviceAccountName: claude-remote-deployer
-  targetNamespace: claude-remote
   patches:
     # local-path pins the PVC (and the claude.ai login on it) to the first
     # node the pod lands on: keep that off shitbox and its game servers.
