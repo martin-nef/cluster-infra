@@ -64,7 +64,7 @@ The release names (`victoria-metrics`, `otel-collector`, `vmauth`) are the Servi
 ### Change a chart or its values
 
 1. Edit `helm` (chart version) or a `values-*.yaml` file.
-2. Regenerate `helmrepo.yaml` and `helmrelease.yaml` with `flux-helm.sh` (repo README, *Add or update a Helm chart*). The Flux Helm workflow scans `nefcloud/*/helm` only, so for now run it yourself with `ROOT=nefcloud/cluster`, for example: `DRY_RUN=0 OPEN_PR=0 REPO_URL=<your checkout> BASE_BRANCH=<your branch> PR_BRANCH=<scratch branch> ROOT=nefcloud/cluster FLUX_VERSION=2.8.6 ./flux-helm.sh`. Then take the files from `<scratch branch>`.
+2. Regenerate `helmrepo.yaml` and `helmrelease.yaml` with `flux-helm.sh` (repo README, *Add or update a Helm chart*). On `main`, the Flux Helm workflow also does this and opens a PR. To do it yourself, for example: `DRY_RUN=0 OPEN_PR=0 REPO_URL=<your checkout> BASE_BRANCH=<your branch> PR_BRANCH=<scratch branch> FLUX_VERSION=2.8.6 ./flux-helm.sh`. Then take the files from `<scratch branch>`.
 3. Commit all of it in one PR.
 
 ## Design decisions

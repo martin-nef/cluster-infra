@@ -4,7 +4,7 @@ Important! Do not `kubectl apply`. Everything under nefcloud/ is managed through
 
 ## What goes where
 
-This repo holds cluster-wide config only: the nodes, cluster services every app shares (Flux, Traefik, Tailscale), and, for each Flux app, only what Flux needs:
+This repo holds cluster-wide config only: the nodes, the services every app shares (`nefcloud/cluster/<service>/`: Traefik, Tailscale, observability and so on), Flux itself (`nefcloud/flux-system/`, whose path its bootstrap fixes), and, for each Flux app, only what Flux needs:
 
 - `nefcloud/apps/<name>.yaml` (generated, see below) and its line in `flux-apps`;
 - the app's SOPS key for Flux (`<name>-sops-age`, see below).
@@ -47,7 +47,7 @@ An app is its own GitHub repo under `martin-nef/` with its manifests in `deploy/
 ### Follow-ups the generated manifest does not cover
 
 - **Secrets.** See *SOPS for a new app* below.
-- **Non-HTTP ports (game servers).** Add an entrypoint per port to `nefcloud/traefik/helmchartconfig.yaml` (`port`, `expose.default: true`, `exposedPort`, `protocol: TCP|UDP`), and reference it from an `IngressRoute`/`IngressRouteUDP` in the app's `deploy/`. Entrypoint names are at most 15 characters.
+- **Non-HTTP ports (game servers).** Add an entrypoint per port to `nefcloud/cluster/traefik/helmchartconfig.yaml` (`port`, `expose.default: true`, `exposedPort`, `protocol: TCP|UDP`), and reference it from an `IngressRoute`/`IngressRouteUDP` in the app's `deploy/`. Entrypoint names are at most 15 characters.
 - **HTTP.** A plain `Ingress` in the app's `deploy/` with host `<name>.nefcloud.top` is enough (see `smart-reviewer`).
 - **Metrics.** Push OTLP to the collector in `observability`. `nefcloud/cluster/observability/README.md` (*Send metrics from an app*) lists the NetworkPolicy allows and env vars.
 

@@ -35,4 +35,4 @@ curl -s http://vmauth.observability.svc.cluster.local:8427/select/logsql/query \
 
 ## Change it
 
-Edit `values.yaml` or `helm`, then regenerate the Flux files: `ROOT=nefcloud/cluster ./flux-helm.sh` (the README in `../observability/` has the local, DRY_RUN way).
+Edit `values.yaml` or `helm`, then regenerate the Flux files: `./flux-helm.sh` (the README in `../observability/` has the local, DRY_RUN way).
