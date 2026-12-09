@@ -55,7 +55,7 @@ Everything except the namespace, its NetworkPolicies, one ClusterRole and the da
 | Grafana | `values-grafana.yaml` | Chart `grafana` 14.7.1 from grafana-community (Grafana 13.3.2), behind oauth2-proxy. 20m/128Mi requests, 500m/384Mi limits; its dashboard sidecar 5m/64Mi and 100m/128Mi. |
 | Sidecar's role | `rbac.yaml` | `grafana-read-configmaps`: read ConfigMaps in every namespace, for the dashboard sidecar. Handwritten because the chart's role also reads every Secret. |
 | Dashboards | `dashboards/*.json` | The cluster's own dashboards, as ConfigMaps labelled `grafana_dashboard` (see *Add a dashboard*). |
-| Egress allows | `../../claude-remote/networkpolicy.yaml`; agent-harness and pr-reviewer `deploy/networkpolicy.yaml` | `allow-observability`: the agents' pods may reach the collector and vmauth. |
+| Egress allows | `deploy/networkpolicy.yaml` of claude-remote, agent-harness and pr-reviewer | `allow-observability`: the agents' pods may reach the collector and vmauth. |
 
 Flux applies this directory from `main` through `nefcloud/cluster/kustomization.yaml`. It is not a Flux app with its own repo: nothing here is built, and it stays out of the agents' own repos.
 
