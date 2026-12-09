@@ -4,7 +4,8 @@
 # cluster, and GITHUB_TOKEN (repo admin scope, used for bootstrap, deploy keys and PRs).
 # Each new app gets a branch <name>-flux-bootstrap and a draft PR into main.
 # The deploy key and <name>-auth secret are created once the PR is open, and
-# again on any later run where the secret is missing.
+# again on any later run where the secret is missing. So is the app's SOPS key,
+# the <name>-sops-age secret, with a PR in the app repo adding its public half.
 #
 # Wrapped in main() so the whole script is parsed before it runs; CI pipes it
 # into `ssh ... bash -s`, where commands would otherwise read the rest of the
@@ -62,6 +63,7 @@ main() {
     url="ssh://git@github.com/$OWNER/$repo.git"
     open_pr "$name" "$url" "$branch" "$path" "$account"
     ensure_deploy_key "$name" "$repo" "$url"
+    ensure_sops_key "$name" "$repo" "$branch"
   done
 }
 
@@ -92,8 +94,8 @@ open_pr() {
       --interval=1m \
       --secret-ref="$name-auth" \
       --export
-    set --
-    [ "$account" = full ] || set -- --service-account="app-$name"
+    set -- --decryption-provider=sops --decryption-secret="$name-sops-age"
+    [ "$account" = full ] || set -- "$@" --service-account="app-$name"
     flux create kustomization "$name" \
       --source="GitRepository/$name" \
       --path="$path" \
@@ -112,14 +114,20 @@ open_pr() {
   git -C "$wt" push -q -u origin "$pr_branch"
   git -C "$REPO_DIR" worktree remove "$wt"
 
+  create_pr cluster-infra "$pr_branch" main true "$title" \
+    "Registers $name with Flux. The deploy key ($name-auth) and the SOPS key ($name-sops-age) are created by flux.sh once this PR is open; check that its run was green before you merge."
+}
+
+# Open a PR in a repo: create_pr <repo> <head> <base> <draft> <title> <body>
+create_pr() {
   pr_url="$(curl -sS --fail --connect-timeout 10 --max-time 30 -X POST \
     -H "Authorization: token $GITHUB_TOKEN" \
     -H "Accept: application/vnd.github+json" \
-    "https://api.github.com/repos/$OWNER/cluster-infra/pulls" \
-    -d "{\"title\":\"$title\",\"head\":\"$pr_branch\",\"base\":\"main\",\"draft\":true,\"body\":\"Registers $name with Flux. The deploy key and $name-auth secret are created by flux.sh once this PR is open.\"}" \
+    "https://api.github.com/repos/$OWNER/$1/pulls" \
+    -d "{\"title\":\"$5\",\"head\":\"$2\",\"base\":\"$3\",\"draft\":$4,\"body\":\"$6\"}" \
     | grep -o '"html_url": *"[^"]*/pull/[0-9]*"' | head -n 1 | sed 's/.*"\(http[^"]*\)"/\1/')"
-  [ -n "$pr_url" ] || { echo "$name: failed to open PR for $pr_branch" >&2; exit 1; }
-  echo "$name: opened draft PR $pr_url"
+  [ -n "$pr_url" ] || { echo "$1: failed to open PR for $2" >&2; exit 1; }
+  echo "$1: opened PR $pr_url"
 }
 
 # The app's namespace, and the account Flux applies the app with: it may only
@@ -212,6 +220,64 @@ ensure_deploy_key() {
 
   flux create secret git "$name-auth" --url="$url" --private-key-file="$keyfile"
   rm -f "$keyfile" "$keyfile.pub"
+}
+
+# Generate the app's SOPS key as the <name>-sops-age secret, unless it exists,
+# and open a PR in the app repo whose .sops.yaml has its public half. Only for
+# an app whose manifest decrypts with that secret.
+ensure_sops_key() {
+  name="$1" repo="$2" branch="$3" secret="$1-sops-age"
+
+  if ! git -C "$REPO_DIR" show "origin/main:nefcloud/apps/$name.yaml" 2>/dev/null | grep -q "name: $secret$" &&
+     ! git -C "$REPO_DIR" show "origin/$name-flux-bootstrap:nefcloud/apps/$name.yaml" 2>/dev/null | grep -q "name: $secret$"; then
+    return
+  fi
+
+  # As for the deploy key: only a genuine NotFound may look like "missing".
+  if ! out="$(kubectl -n flux-system get secret "$secret" 2>&1)"; then
+    case "$out" in
+      *NotFound*|*"not found"*) ;;
+      *) echo "$name: cannot check secret $secret: $out" >&2; exit 1 ;;
+    esac
+    get_age_keygen
+    key="$("$AGE_KEYGEN" 2>/dev/null)"
+    printf '%s\n' "$key" | kubectl -n flux-system create secret generic "$secret" --from-file=age.agekey=/dev/stdin
+    echo "$name: created SOPS key $secret"
+  fi
+
+  app_dir="$WORKDIR/app-$name"
+  git clone -q --depth 1 --branch "$branch" "https://x-access-token:$GITHUB_TOKEN@github.com/$OWNER/$repo.git" "$app_dir"
+  if [ -e "$app_dir/.sops.yaml" ] || [ -n "$(git -C "$app_dir" ls-remote --heads origin sops-key)" ]; then
+    return
+  fi
+  get_age_keygen
+  public="$(kubectl -n flux-system get secret "$secret" -o jsonpath='{.data.age\.agekey}' | base64 -d | "$AGE_KEYGEN" -y)"
+  [ -n "$public" ] || { echo "$name: cannot read the public key of $secret" >&2; exit 1; }
+  cat > "$app_dir/.sops.yaml" <<EOF
+# The private half is only in flux-system/$secret, where Flux decrypts with it.
+creation_rules:
+  - path_regex: .*secrets?.*\.ya?ml\$
+    encrypted_regex: ^(data|stringData)\$
+    age: $public
+EOF
+  git -C "$app_dir" switch -q -c sops-key
+  git -C "$app_dir" add .sops.yaml
+  git -C "$app_dir" -c user.name="Flux Bot" -c user.email="flux@users.noreply.github.com" commit -q -m "chore: add the SOPS public key"
+  git -C "$app_dir" push -q -u origin sops-key
+  create_pr "$repo" sops-key "$branch" false "chore: add the SOPS public key" \
+    "Encrypt this app's secrets with this key (sops deploy/secrets.yaml). Flux decrypts them with $secret. Generated by cluster-infra flux.sh."
+}
+
+# Set AGE_KEYGEN: the installed age-keygen, or a pinned download.
+get_age_keygen() {
+  [ -z "${AGE_KEYGEN:-}" ] || return 0
+  if AGE_KEYGEN="$(command -v age-keygen)"; then return; fi
+  tgz="$WORKDIR/age.tar.gz"
+  curl -sSfL --connect-timeout 10 --max-time 60 -o "$tgz" \
+    https://github.com/FiloSottile/age/releases/download/v1.3.1/age-v1.3.1-linux-amd64.tar.gz
+  echo "bdc69c09cbdd6cf8b1f333d372a1f58247b3a33146406333e30c0f26e8f51377  $tgz" | sha256sum -c --quiet -
+  tar -xzf "$tgz" -C "$WORKDIR" age/age-keygen
+  AGE_KEYGEN="$WORKDIR/age/age-keygen"
 }
 
 main "$@"

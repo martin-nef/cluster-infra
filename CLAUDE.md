@@ -1,6 +1,6 @@
 Manages the nodes (ansible/) and the k3s cluster (nefcloud/, reconciled by Flux from `main`). See README.md for the general layout.
 
-Important! Do not `kubectl apply`. Everything under nefcloud/ is managed through Flux: commit + push to `main`, then `flux reconcile kustomization <name> --with-source` if you don't want to wait. The one exception is an app's `<name>-sops-age` secret: the ops broker makes it (`create-sops-age-key`), or you create it with kubectl (see SOPS below).
+Important! Do not `kubectl apply`. Everything under nefcloud/ is managed through Flux: commit + push to `main`, then `flux reconcile kustomization <name> --with-source` if you don't want to wait. The one exception is an app's `<name>-sops-age` secret: `flux.sh` or the ops broker makes it (see SOPS below).
 
 ## What goes where
 
@@ -21,7 +21,8 @@ An app is its own GitHub repo under `martin-nef/` with its manifests in `deploy/
 4. The `Flux` workflow (`.github/workflows/flux.yml`, runs on push to `main`) pipes `flux.sh` over SSH to shitbox. For each app in `flux-apps` it:
    - opens a draft PR from branch `<name>-flux-bootstrap` adding `nefcloud/apps/<name>.yaml` (a `GitRepository`, a `Kustomization`, the namespace with Pod Security `baseline`, and the app's account) and appending it to `nefcloud/apps/kustomization.yaml`. It skips apps whose manifest is already on `main` or whose branch is already pushed.
    - creates a read-only deploy key `flux-<name>` on the app repo and the `<name>-auth` secret in `flux-system`, unless that secret already exists.
-5. Review and merge the draft PR (`flux-check.yml` validates PRs that touch `nefcloud/**`). Flux picks the app up after the merge. Until step 6 is done its Kustomization shows `kustomization path not found`, which is expected.
+   - creates the app's SOPS key and its PR in the app repo (*SOPS*, below), unless they already exist.
+5. Check that the workflow run was green (an app whose key is missing fails to apply), then review and merge the draft PR (`flux-check.yml` validates PRs that touch `nefcloud/**`). Flux picks the app up after the merge. Until step 6 is done its Kustomization shows `kustomization path not found`, which is expected.
 6. After the PR is merged, stamp out the Kustomization in the app repo (skip if it already has one at the registered path):
 
    Create `deploy/kustomization.yaml` in the app repo containing:
@@ -46,54 +47,20 @@ An app is its own GitHub repo under `martin-nef/` with its manifests in `deploy/
 
 ### Follow-ups the generated manifest does not cover
 
-- **Secrets.** See *SOPS for a new app* below.
+- **Secrets.** See *SOPS* below.
 - **Non-HTTP ports (game servers).** Add an entrypoint per port to `nefcloud/cluster/traefik/helmchartconfig.yaml` (`port`, `expose.default: true`, `exposedPort`, `protocol: TCP|UDP`), and reference it from an `IngressRoute`/`IngressRouteUDP` in the app's `deploy/`. Entrypoint names are at most 15 characters.
 - **HTTP.** A plain `Ingress` in the app's `deploy/` with host `<name>.nefcloud.top` is enough (see `smart-reviewer`).
 - **Metrics.** Push OTLP to the collector in `observability`. `nefcloud/cluster/observability/README.md` (*Send metrics from an app*) lists the NetworkPolicy allows and env vars.
 
-### SOPS for a new app
+### SOPS
 
-Do this after the Flux PR is merged and step 6 is done. Each app has its own age key (`smart-reviewer` is the exception, it uses the shared `flux-sops-age`).
+`flux.sh` sets it up for a new app: the `<name>-sops-age` secret with the app's own age key, the `decryption` block in `nefcloud/apps/<name>.yaml`, and a PR in the app repo whose `.sops.yaml` has the public key. Merge that PR before you add secrets. (`smart-reviewer` uses the shared `flux-sops-age`; `scratchpad` has no secrets and no key.)
 
-1. In the app repo, git-ignore the key **before** generating it:
+For an app registered without it, add the `decryption` block by hand (copy another app's) after the secret exists: an agent files a `create-sops-age-key` request for it with the ops broker (martin-nef/ops-broker `docs/verbs.md`).
 
-   ```bash
-   cd ../<repo>
-   echo age.agekey >> .gitignore
-   git check-ignore -q age.agekey && age-keygen -o age.agekey
-   ```
+To add secrets: in the app repo root run `sops deploy/secrets.yaml` (it opens an editor and encrypts on save), then add `secrets.yaml` to `resources:` in `deploy/kustomization.yaml`. Don't commit an empty placeholder `secrets.yaml`: sops refuses to encrypt an empty file, and `sops` won't open an unencrypted one.
 
-2. Write `.sops.yaml` with the public key (`age-keygen -y age.agekey`):
-
-   ```yaml
-   creation_rules:
-     - path_regex: .*secrets?.*\.ya?ml$
-       encrypted_regex: ^(data|stringData)$
-       age: <public key>
-   ```
-
-3. Give Flux the private key. The data key must end in `.agekey`. Or skip steps 1 and 3: an agent files a `create-sops-age-key` request for `flux-system/<name>-sops-age` (martin-nef/ops-broker `docs/verbs.md`, SOPS keys), and its status gives the public key for step 2. The private key then never leaves the cluster.
-
-   ```bash
-   kubectl -n flux-system create secret generic <name>-sops-age --from-file=age.agekey=age.agekey
-   ```
-
-4. Commit only those two files (`git add .gitignore .sops.yaml && git commit -m "..." -- .gitignore .sops.yaml`), check `git show --stat HEAD` has no `age.agekey`, push.
-5. Back in `cluster-infra`, add a `decryption` block to the app's `Kustomization` in `nefcloud/apps/<name>.yaml`, then commit and push. Do this after step 3, or the Kustomization fails on the missing secret:
-
-   ```yaml
-   spec:
-     decryption:
-       provider: sops
-       secretRef:
-         name: <name>-sops-age
-   ```
-
-6. `flux reconcile kustomization flux-system -n flux-system --with-source`, then check `<name>` is `Ready` (below).
-
-Adding secrets later: in the app repo root run `sops deploy/secrets.yaml` (it opens an editor and encrypts on save), then add `secrets.yaml` to `resources:` in `deploy/kustomization.yaml`. Don't commit an empty placeholder `secrets.yaml`: sops refuses to encrypt an empty file, and `sops` won't open an unencrypted one.
-
-`age.agekey` exists only in the local checkout and the `<name>-sops-age` secret. To restore it: `kubectl -n flux-system get secret <name>-sops-age -o jsonpath='{.data.age\.agekey}' | base64 -d > age.agekey`.
+The private key is only in the `<name>-sops-age` secret. To decrypt a file locally, git-ignore `age.agekey` and fetch it: `kubectl -n flux-system get secret <name>-sops-age -o jsonpath='{.data.age\.agekey}' | base64 -d > age.agekey`.
 
 ### Checking it worked
 
