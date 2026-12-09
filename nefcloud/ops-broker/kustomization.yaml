@@ -4,6 +4,10 @@
 # (nefcloud/apps/ops-broker.yaml). See README.md.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
+# Moving to martin-nef/ops-broker deploy/: Flux must not prune these when this
+# directory goes.
+commonAnnotations:
+  kustomize.toolkit.fluxcd.io/prune: disabled
 resources:
   - namespace.yaml
   - admission.yaml
