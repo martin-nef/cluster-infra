@@ -6,20 +6,20 @@ Important! Do not `kubectl apply`. Everything under nefcloud/ is managed through
 
 This repo holds cluster-wide config only: the nodes, the services every app shares (`nefcloud/cluster/<service>/`: Traefik, Tailscale, observability and so on), Flux itself (`nefcloud/flux-system/`, whose path its bootstrap fixes), and, for each Flux app, only what Flux needs:
 
-- `nefcloud/apps/<name>.yaml` (generated, see below) and its line in `flux-apps`;
+- `nefcloud/apps/<name>.yaml` (generated, see below) and its line in `flux-apps`. It also holds the app's namespace and its account: Flux applies the app as `app-<name>`, which may only change that namespace, with the kinds in `nefcloud/cluster/flux-app/role.yaml`. If Flux says an app is `forbidden` to apply something, that role is why. The apps marked `full` in `flux-apps` are applied as cluster admin instead, because they create cluster-wide objects, and keep their namespace in their own `deploy/`;
 - the app's SOPS key for Flux (`<name>-sops-age`, see below).
 
-Everything else of a Flux app goes in its own repo's `deploy/`, including its namespace, RBAC and NetworkPolicy. Changes to RBAC, NetworkPolicy, quotas and admission there still wait for the owner (ops-broker `code-triggers.json`), so an agent can't widen its own app's limits alone.
+Everything else of a Flux app goes in its own repo's `deploy/`, including its RBAC and NetworkPolicy. Changes to RBAC, NetworkPolicy, quotas and admission there still wait for the owner (ops-broker `code-triggers.json`), so an agent can't widen its own app's limits alone.
 
 ## Adding a new Flux app
 
 An app is its own GitHub repo under `martin-nef/` with its manifests in `deploy/`. Registering it here is one line plus CI. Do not hand-write `nefcloud/apps/<name>.yaml` for a new app, `flux.sh` generates it.
 
 1. Make sure the app repo exists on GitHub (`martin-nef/<repo>`); `flux.sh` registers a deploy key on it. It does not need a `deploy/` yet, that comes in step 6. Its default branch must be protected before Flux deploys from it, since a push to `main` is a deploy: check `gh api repos/martin-nef/<repo>/branches/main --jq .protected`, and if it says `false`, file a `github-protect-branch` request with the ops broker (`agent-pr request`; martin-nef/ops-broker `docs/verbs.md`) and wait for it to succeed.
-2. Add one line to `flux-apps`: `name [repo] [branch] [path]`. Use `-` to keep a default. Defaults: `repo=name`, `branch=main`, `path=./deploy`. Example: `playit playit-gg` for app `playit` in repo `playit-gg`.
+2. Add one line to `flux-apps`: `name [repo] [branch] [path] [account]`. Use `-` to keep a default. Defaults: `repo=name`, `branch=main`, `path=./deploy`, `account=app`. Example: `playit playit-gg` for app `playit` in repo `playit-gg`.
 3. Commit and push to `main`. Previous registrations were committed straight to `main` (e.g. `add project-zomboid app`).
 4. The `Flux` workflow (`.github/workflows/flux.yml`, runs on push to `main`) pipes `flux.sh` over SSH to shitbox. For each app in `flux-apps` it:
-   - opens a draft PR from branch `<name>-flux-bootstrap` adding `nefcloud/apps/<name>.yaml` (a `GitRepository` plus a `Kustomization`) and appending it to `nefcloud/apps/kustomization.yaml`. It skips apps whose manifest is already on `main` or whose branch is already pushed.
+   - opens a draft PR from branch `<name>-flux-bootstrap` adding `nefcloud/apps/<name>.yaml` (a `GitRepository`, a `Kustomization`, the namespace with Pod Security `baseline`, and the app's account) and appending it to `nefcloud/apps/kustomization.yaml`. It skips apps whose manifest is already on `main` or whose branch is already pushed.
    - creates a read-only deploy key `flux-<name>` on the app repo and the `<name>-auth` secret in `flux-system`, unless that secret already exists.
 5. Review and merge the draft PR (`flux-check.yml` validates PRs that touch `nefcloud/**`). Flux picks the app up after the merge. Until step 6 is done its Kustomization shows `kustomization path not found`, which is expected.
 6. After the PR is merged, stamp out the Kustomization in the app repo (skip if it already has one at the registered path):
@@ -42,7 +42,7 @@ An app is its own GitHub repo under `martin-nef/` with its manifests in `deploy/
    flux reconcile kustomization <name> -n flux-system --with-source
    ```
 
-   Commit with the pathspec (`-- deploy/kustomization.yaml`) so nothing else that happens to be staged in the app repo goes along. Add the app's manifests to `resources:` later.
+   Commit with the pathspec (`-- deploy/kustomization.yaml`) so nothing else that happens to be staged in the app repo goes along. Add the app's manifests to `resources:` later. Every object must be in the namespace `<name>`, and leave the Namespace itself out: it's in cluster-infra.
 
 ### Follow-ups the generated manifest does not cover
 
