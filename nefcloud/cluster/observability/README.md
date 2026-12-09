@@ -48,7 +48,7 @@ Everything except the namespace, its NetworkPolicies, one ClusterRole and the da
 |---|---|---|
 | Namespace | `namespace.yaml` | PodSecurity `restricted`. |
 | NetworkPolicies | `networkpolicy.yaml` | Default deny. Allows DNS, pods in any namespace to the collector on 4318 and to vmauth on 8427, the collector, vmauth and Grafana to VictoriaMetrics on 8428, Traefik to Grafana on 3000, and Grafana to the apiserver on 6443. Nothing else. |
-| VictoriaMetrics | `values-victoria-metrics.yaml` | Chart `victoria-metrics-single` 0.53.0 (v1.158.0). One replica, a StatefulSet. 50m/128Mi requests, 500m/512Mi limits. Also scrapes its own metrics every 30 s. |
+| VictoriaMetrics | `values-victoria-metrics.yaml` | Chart `victoria-metrics-single` 0.53.0 (v1.158.0). One replica, a Deployment (`Recreate`) on the PVC in `pvc.yaml`, which keeps the data from before the chart. 50m/128Mi requests, 500m/512Mi limits. Also scrapes its own metrics every 30 s. |
 | OTel collector | `values-otel-collector.yaml` | Chart `opentelemetry-collector` 0.184.3, core distribution 0.166.0, metrics pipeline only. 20m/64Mi requests, 200m/256Mi limits. |
 | vmauth | `values-vmauth.yaml` | Chart `victoria-metrics-auth` 0.48.0 (v1.158.0), VictoriaMetrics' proxy. Passes the read-only query paths only. 10m/32Mi requests, 200m/128Mi limits. |
 | Grafana | `values-grafana.yaml` | Chart `grafana` 14.7.1 from grafana-community (Grafana 13.3.2), behind oauth2-proxy. 20m/128Mi requests, 500m/384Mi limits; its dashboard sidecar 5m/64Mi and 100m/128Mi. |

@@ -1,0 +1,16 @@
+# VictoriaMetrics' data, the same PVC as before the move to the Helm chart
+# (values-victoria-metrics.yaml: existingClaim). Handwritten, not the chart's,
+# so the data stays: the chart would make a new volume. local-path: no replicas
+# of data that is only nice to have; it pins the volume to the node the pod
+# first landed on. A few hundred series fit 5Gi for 90 days many times.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: victoria-metrics
+  namespace: observability
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 5Gi

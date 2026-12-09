@@ -19,12 +19,12 @@ server:
     opentelemetry.usePrometheusNaming: true
     # Its own metrics (disk, ingestion, dropped rows), for the alerts later.
     selfScrapeInterval: 30s
-  # local-path: no replicas of data that is only nice to have. It pins the
-  # volume to the node the pod first lands on, so prefer anything but shitbox
-  # and its game servers. A few hundred series fit 5Gi for 90 days many times.
+  # A Deployment on the existing PVC (pvc.yaml), as before the move to the
+  # chart: the chart's default StatefulSet would start on a new, empty volume
+  # and the old one would be pruned with the data since 2026-11-23.
+  mode: deployment
   persistentVolume:
-    storageClassName: local-path
-    size: 5Gi
+    existingClaim: victoria-metrics
   affinity:
     nodeAffinity:
       preferredDuringSchedulingIgnoredDuringExecution:
