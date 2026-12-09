@@ -1,8 +1,0 @@
-# Only the ops broker's ntfy Secret, until it is re-encrypted with the key of
-# its own repo (martin-nef/ops-broker, deploy/), where the rest of it is.
-apiVersion: kustomize.config.k8s.io/v1beta1
-kind: Kustomization
-commonAnnotations:
-  kustomize.toolkit.fluxcd.io/prune: disabled
-resources:
-  - secrets.yaml
