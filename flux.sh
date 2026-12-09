@@ -48,14 +48,19 @@ main() {
   # script remotely. Strips # comments and blank lines.
   APPS="$(sed -e 's/#.*//' -e '/^[[:space:]]*$/d' "$REPO_DIR/flux-apps")"
 
-  echo "$APPS" | while read -r name repo branch path; do
+  echo "$APPS" | while read -r name repo branch path account; do
     [ -n "$name" ] || continue
     [ -n "${repo:-}" ] && [ "$repo" != - ] || repo="$name"
     [ -n "${branch:-}" ] && [ "$branch" != - ] || branch=main
     [ -n "${path:-}" ] && [ "$path" != - ] || path=./deploy
+    [ -n "${account:-}" ] && [ "$account" != - ] || account=app
+    case "$account" in
+      app|full) ;;
+      *) echo "$name: account must be app or full, not $account" >&2; exit 1 ;;
+    esac
 
     url="ssh://git@github.com/$OWNER/$repo.git"
-    open_pr "$name" "$url" "$branch" "$path"
+    open_pr "$name" "$url" "$branch" "$path" "$account"
     ensure_deploy_key "$name" "$repo" "$url"
   done
 }
@@ -63,7 +68,7 @@ main() {
 # Commit the app's Flux manifests to a new branch and open a draft PR,
 # unless they are already on main or the branch has been pushed.
 open_pr() {
-  name="$1" url="$2" branch="$3" path="$4"
+  name="$1" url="$2" branch="$3" path="$4" account="$5"
   pr_branch="$name-flux-bootstrap"
 
   if git -C "$REPO_DIR" cat-file -e "origin/main:nefcloud/apps/$name.yaml" 2>/dev/null; then
@@ -87,12 +92,16 @@ open_pr() {
       --interval=1m \
       --secret-ref="$name-auth" \
       --export
+    set --
+    [ "$account" = full ] || set -- --service-account="app-$name"
     flux create kustomization "$name" \
       --source="GitRepository/$name" \
       --path="$path" \
       --prune=true \
       --interval=10m \
+      "$@" \
       --export
+    [ "$account" = full ] || app_account "$name"
   } > "$wt/nefcloud/apps/$name.yaml"
   # Assumes resources: is the last key in the file.
   printf '  - %s.yaml\n' "$name" >> "$wt/nefcloud/apps/kustomization.yaml"
@@ -111,6 +120,43 @@ open_pr() {
     | grep -o '"html_url": *"[^"]*/pull/[0-9]*"' | head -n 1 | sed 's/.*"\(http[^"]*\)"/\1/')"
   [ -n "$pr_url" ] || { echo "$name: failed to open PR for $pr_branch" >&2; exit 1; }
   echo "$name: opened draft PR $pr_url"
+}
+
+# The app's namespace, and the account Flux applies the app with: it may only
+# change that namespace (role: nefcloud/cluster/flux-app/).
+app_account() {
+  cat <<EOF
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: $1
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+  labels:
+    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/enforce-version: latest
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: app-$1
+  namespace: flux-system
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: flux-app
+  namespace: $1
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: flux-app
+subjects:
+  - kind: ServiceAccount
+    name: app-$1
+    namespace: flux-system
+EOF
 }
 
 # Print the ids of the repo's deploy keys titled flux-<name>, one per line.

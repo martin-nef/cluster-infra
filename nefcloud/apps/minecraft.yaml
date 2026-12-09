@@ -29,16 +29,6 @@ spec:
     secretRef:
       name: minecraft-sops-age
   serviceAccountName: app-minecraft
-  # Temporary: the app repo still has a Namespace, but the one below counts.
-  patches:
-    - target:
-        kind: Namespace
-      patch: |
-        apiVersion: v1
-        kind: Namespace
-        metadata:
-          name: minecraft
-        $patch: delete
 ---
 apiVersion: v1
 kind: Namespace

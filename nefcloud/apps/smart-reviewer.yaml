@@ -29,16 +29,6 @@ spec:
     secretRef:
       name: flux-sops-age
   serviceAccountName: app-smart-reviewer
-  # Temporary: the app repo still has a Namespace, but the one below counts.
-  patches:
-    - target:
-        kind: Namespace
-      patch: |
-        apiVersion: v1
-        kind: Namespace
-        metadata:
-          name: smart-reviewer
-        $patch: delete
 ---
 apiVersion: v1
 kind: Namespace

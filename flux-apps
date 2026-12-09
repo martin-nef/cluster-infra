@@ -1,14 +1,17 @@
-# One app per line: name [repo] [branch] [path]. Use "-" to keep a default.
-# Defaults: repo=name, branch=main, path=./deploy
+# One app per line: name [repo] [branch] [path] [account]. Use "-" to keep a default.
+# Defaults: repo=name, branch=main, path=./deploy, account=app
+# account: "app" may only change the app's own namespace. "full" is cluster
+# admin, for an app that creates cluster-wide objects: ops-broker's
+# code-triggers.json must then hold every PR to its path for the owner.
 smart-reviewer
 minecraft
 valheim
 runescape
 project-zomboid
 cv-current
-claude-remote
+claude-remote - - - full
 pr-reviewer
-night-shift agent-harness
-ops-broker
-scratchpad
+night-shift agent-harness - - full
+ops-broker - - - full
+scratchpad - - - full
 event-bus
