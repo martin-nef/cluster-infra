@@ -12,3 +12,5 @@ helm upgrade --install otel-collector open-telemetry/opentelemetry-collector \
 helm repo add grafana-community https://grafana-community.github.io/helm-charts
 helm upgrade --install grafana grafana-community/grafana \
   --namespace observability --version 14.7.1 -f values-grafana.yaml
+helm upgrade --install victoria-logs vm/victoria-logs-single \
+  --namespace observability --version 0.13.14 -f values-victoria-logs.yaml

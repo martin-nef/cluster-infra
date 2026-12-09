@@ -1,0 +1,55 @@
+# Single-node VictoriaLogs: stores pod logs (README.md, "Logs"). The names
+# keep the pod label app.kubernetes.io/name=victoria-logs that
+# networkpolicy.yaml selects.
+nameOverride: victoria-logs
+# The namespace's default account, without its token: no API access.
+serviceAccount:
+  create: false
+  name: default
+  automountToken: false
+# Its own log shipper (Vector) stays off; the shipper is a separate step.
+vector:
+  enabled: false
+server:
+  fullnameOverride: victoria-logs
+  # 30 days (owner: 14-30), or less once the logs take 4GiB: VictoriaLogs then
+  # drops the oldest days first. oci-big-1, where it lands, has about 18GiB
+  # free.
+  retentionPeriod: 30d
+  retentionDiskSpaceUsage: 4GiB
+  persistentVolume:
+    storageClassName: local-path
+    size: 5Gi
+  # As VictoriaMetrics: anything but shitbox and its game servers.
+  affinity:
+    nodeAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 100
+          preference:
+            matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: NotIn
+                values: [shitbox]
+  podSecurityContext:
+    enabled: true
+    runAsNonRoot: true
+    runAsUser: 10001
+    runAsGroup: 10001
+    fsGroup: 10001
+    seccompProfile:
+      type: RuntimeDefault
+  securityContext:
+    enabled: true
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    capabilities:
+      drop: [ALL]
+  resources:
+    requests:
+      cpu: 20m
+      memory: 64Mi
+      ephemeral-storage: 64Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+      ephemeral-storage: 256Mi

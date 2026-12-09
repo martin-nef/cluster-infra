@@ -47,10 +47,11 @@ Everything except the namespace, its NetworkPolicies, one ClusterRole and the da
 | Part | File | What it is |
 |---|---|---|
 | Namespace | `namespace.yaml` | PodSecurity `restricted`. |
-| NetworkPolicies | `networkpolicy.yaml` | Default deny. Allows DNS, pods in any namespace to the collector on 4318 and to vmauth on 8427, the collector, vmauth and Grafana to VictoriaMetrics on 8428, Traefik to Grafana on 3000, and Grafana to the apiserver on 6443. Nothing else. |
+| NetworkPolicies | `networkpolicy.yaml` | Default deny. Allows DNS, pods in any namespace to the collector on 4318 and to vmauth on 8427, the collector, vmauth and Grafana to VictoriaMetrics on 8428, Traefik to Grafana on 3000, Grafana to the apiserver on 6443, and vmauth to VictoriaLogs on 9428. Nothing else. |
 | VictoriaMetrics | `values-victoria-metrics.yaml` | Chart `victoria-metrics-single` 0.53.0 (v1.158.0). One replica, a StatefulSet. 50m/128Mi requests, 500m/512Mi limits. Also scrapes its own metrics every 30 s. |
 | OTel collector | `values-otel-collector.yaml` | Chart `opentelemetry-collector` 0.184.3, core distribution 0.166.0, metrics pipeline only. 20m/64Mi requests, 200m/256Mi limits. |
-| vmauth | `values-vmauth.yaml` | Chart `victoria-metrics-auth` 0.48.0 (v1.158.0), VictoriaMetrics' proxy. Passes the read-only query paths only. 10m/32Mi requests, 200m/128Mi limits. |
+| vmauth | `values-vmauth.yaml` | Chart `victoria-metrics-auth` 0.48.0 (v1.158.0), VictoriaMetrics' proxy. Passes the read-only query paths only, PromQL and LogsQL. 10m/32Mi requests, 200m/128Mi limits. |
+| VictoriaLogs | `values-victoria-logs.yaml` | Chart `victoria-logs-single` 0.13.14 (v1.55.0). One replica, a StatefulSet, 5Gi local-path. 30 days, or less once the logs take 4GiB. 20m/64Mi requests, 500m/512Mi limits. |
 | Grafana | `values-grafana.yaml` | Chart `grafana` 14.7.1 from grafana-community (Grafana 13.3.2), behind oauth2-proxy. 20m/128Mi requests, 500m/384Mi limits; its dashboard sidecar 5m/64Mi and 100m/128Mi. |
 | Sidecar's role | `rbac.yaml` | `grafana-read-configmaps`: read ConfigMaps in every namespace, for the dashboard sidecar. Handwritten because the chart's role also reads every Secret. |
 | Dashboards | `dashboards/*.json` | The cluster's own dashboards, as ConfigMaps labelled `grafana_dashboard` (see *Add a dashboard*). |
@@ -191,9 +192,27 @@ curl -s $Q/query --data-urlencode \
 
 If it stays at 0, the sender's own log shows why. A connection timeout means a NetworkPolicy blocks it (step 1). An HTTP error from the collector means the collector refused the data. The collector's log (`kubectl -n observability logs deploy/otel-collector`) shows the export errors.
 
+## Logs
+
+VictoriaLogs stores logs for 30 days, or less once they take 4GiB: then it drops the oldest days first. Like VictoriaMetrics, its HTTP API has no auth, so only vmauth may reach it.
+
+**Nothing ships logs yet.** The next step adds a collector that reads the nodes' `/var/log/pods`. Then the logs of finished pods (night-shift, pr-reviewer Jobs) survive. That needs `hostPath`, which PodSecurity `restricted` forbids here, so where it runs is the owner's call (ops question `question-cpozm`).
+
+**Read logs** with LogsQL through vmauth, from the same pods that may query metrics:
+
+```bash
+L=http://vmauth.observability.svc.cluster.local:8427/select/logsql
+# Lines with "error" in the last hour:
+curl -s $L/query --data-urlencode 'query=_time:1h error'
+# Which streams (label sets) exist:
+curl -s $L/streams --data-urlencode 'query=*'
+```
+
+vmauth passes `query`, `hits`, `facets`, `stats_query`, `stats_query_range`, `streams`, `stream_ids`, `stream_field_names`, `stream_field_values`, `field_names` and `field_values`. It refuses `tail`, which streams until the client hangs up and would hold one of its 4 request slots. It also refuses inserts, deletes and the web UI. Grafana has no logs datasource yet: the VictoriaLogs plugin is a download, and Grafana has no internet.
+
 ## Limits
 
-- **Metrics only.** Claude Code sends per-tool decisions as events (OTel logs), and only `code_edit_tool.decision` is a metric. To count all tool decisions we need a logs backend (for example VictoriaLogs). That is the owner's decision.
+- **Claude Code's events.** Claude Code sends per-tool decisions as events (OTel logs), and only `code_edit_tool.decision` is a metric. VictoriaLogs could store the events, but the collector has no logs pipeline yet, and the agents send no logs (`OTEL_LOGS_EXPORTER=none`).
 - **No pod state yet.** Alerts on pods (step 4) need pod-state metrics from kube-state-metrics or a kubelet scrape. Nothing provides them yet.
 - **One replica each.** A collector restart drops the batch in memory; senders retry. A VictoriaMetrics restart pauses ingestion and queries for a few seconds. A vmauth restart pauses queries only.
 - **The volume does not grow.** local-path cannot expand a PVC. 5Gi holds the Claude Code counters (a few hundred series) for 90 days many times over. More data means a new, larger PVC.
@@ -205,5 +224,5 @@ If it stays at 0, the sender's own log shows why. A connection timeout means a N
 2. Grafana behind oauth2-proxy, with VictoriaMetrics as its datasource (this directory).
 3. All the agents send their metrics: Claude Code in claude-remote, the night-shift workers and the pr-reviewer Jobs. Their egress allows are already in place, so this step sets the env vars of *Send metrics from an app*, step 2, in each agent's own repo.
 4. Dashboards from git, through the sidecar. The first: Claude Code usage (tokens, cost, sessions).
-5. Logs: VictoriaLogs, with the collector shipping pod logs, so the logs of finished Jobs survive.
+5. Logs: VictoriaLogs (this directory), then a collector that ships pod logs, so the logs of finished Jobs survive.
 6. Alerts, only those the owner asks for. To start, two, each a phone push (ntfy): a node is down, and a dead-man's switch (an always-firing heartbeat to a free external check). No alerts on agents, crash loops or setup waits (owner, 2026-12-08).

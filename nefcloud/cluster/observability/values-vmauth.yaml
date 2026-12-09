@@ -1,5 +1,6 @@
-# vmauth: read-only PromQL for the agents on :8427 (README.md). VictoriaMetrics'
-# own port also takes writes and deletes, so agents get this proxy instead.
+# vmauth: read-only PromQL and LogsQL for the agents on :8427 (README.md).
+# VictoriaMetrics' and VictoriaLogs' own ports also take writes and deletes, so
+# agents get this proxy instead.
 nameOverride: vmauth
 fullnameOverride: vmauth
 # The namespace's default account, without its token: no API access.
@@ -11,8 +12,8 @@ extraArgs:
   # vmauth's own endpoints (/-/reload, /flags, /metrics, /health) go on a port
   # no NetworkPolicy opens.
   httpInternalListenAddr: :8426
-# Only these query paths reach VictoriaMetrics. Anything else (writes such as
-# /api/v1/import or /opentelemetry/..., /api/v1/admin/tsdb/delete_series,
+# Only these query paths reach VictoriaMetrics and VictoriaLogs. Anything else
+# (writes such as /api/v1/import, /opentelemetry/... or /insert/..., deletes,
 # /api/v1/export, vmui) matches no route and vmauth refuses it. src_paths must
 # match the whole path.
 config:
@@ -31,6 +32,21 @@ config:
           - /api/v1/status/tsdb
           - /api/v1/status/buildinfo
         url_prefix: http://victoria-metrics.observability.svc.cluster.local:8428
+      # LogsQL. Not /select/logsql/tail: it streams until the client hangs up
+      # and would hold one of the 4 slots.
+      - src_paths:
+          - /select/logsql/query
+          - /select/logsql/hits
+          - /select/logsql/facets
+          - /select/logsql/stats_query
+          - /select/logsql/stats_query_range
+          - /select/logsql/streams
+          - /select/logsql/stream_ids
+          - /select/logsql/stream_field_names
+          - /select/logsql/stream_field_values
+          - /select/logsql/field_names
+          - /select/logsql/field_values
+        url_prefix: http://victoria-logs.observability.svc.cluster.local:9428
 podSecurityContext:
   enabled: true
   runAsNonRoot: true
