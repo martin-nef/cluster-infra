@@ -1,0 +1,12 @@
+# Grafana's dashboard sidecar lists and watches ConfigMaps in every namespace
+# (values-grafana.yaml). The chart binds its ServiceAccount to this role
+# (rbac.useExistingClusterRole) instead of its own, which would also read
+# every Secret. ConfigMaps only, read only.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: grafana-read-configmaps
+rules:
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["get", "list", "watch"]

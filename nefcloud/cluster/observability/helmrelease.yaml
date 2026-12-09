@@ -243,7 +243,7 @@ spec:
               values:
               - shitbox
           weight: 100
-    automountServiceAccountToken: false
+    automountServiceAccountToken: true
     datasources:
       datasources.yaml:
         apiVersion: 1
@@ -296,7 +296,9 @@ spec:
     persistence:
       enabled: false
     rbac:
-      create: false
+      create: true
+      namespaced: false
+      useExistingClusterRole: grafana-read-configmaps
     resources:
       limits:
         cpu: 500m
@@ -314,7 +316,26 @@ spec:
       seccompProfile:
         type: RuntimeDefault
     serviceAccount:
-      create: false
-      name: default
+      automountServiceAccountToken: true
+      create: true
+      name: grafana
+    sidecar:
+      dashboards:
+        enabled: true
+        label: grafana_dashboard
+        provider:
+          allowUiUpdates: false
+        resource: configmap
+        searchNamespace: ALL
+        skipReload: true
+      resources:
+        limits:
+          cpu: 100m
+          ephemeral-storage: 64Mi
+          memory: 128Mi
+        requests:
+          cpu: 5m
+          ephemeral-storage: 16Mi
+          memory: 64Mi
     testFramework:
       enabled: false
