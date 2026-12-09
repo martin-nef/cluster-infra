@@ -28,3 +28,44 @@ spec:
     provider: sops
     secretRef:
       name: project-zomboid-sops-age
+  # Temporary: until the app's own Namespace goes, Flux must never prune it.
+  patches:
+    - target:
+        kind: Namespace
+      patch: |
+        apiVersion: v1
+        kind: Namespace
+        metadata:
+          name: project-zomboid
+          annotations:
+            kustomize.toolkit.fluxcd.io/prune: disabled
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: project-zomboid
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+  labels:
+    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/enforce-version: latest
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: app-project-zomboid
+  namespace: flux-system
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: flux-app
+  namespace: project-zomboid
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: flux-app
+subjects:
+  - kind: ServiceAccount
+    name: app-project-zomboid
+    namespace: flux-system
