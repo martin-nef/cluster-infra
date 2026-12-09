@@ -196,7 +196,7 @@ If it stays at 0, the sender's own log shows why. A connection timeout means a N
 
 VictoriaLogs stores logs for 30 days, or less once they take 4GiB: then it drops the oldest days first. Like VictoriaMetrics, its HTTP API has no auth, so only vmauth may reach it.
 
-**Nothing ships logs yet.** The next step adds a collector that reads the nodes' `/var/log/pods`. Then the logs of finished pods (night-shift, pr-reviewer Jobs) survive. That needs `hostPath`, which PodSecurity `restricted` forbids here, so where it runs is the owner's call (ops question `question-cpozm`).
+**Pod logs come from the node log shipper** (`../log-shipper/`): one collector per node reads `/var/log/pods` and pushes to VictoriaLogs, so the logs of finished pods (night-shift, pr-reviewer Jobs) survive. It runs in its own `privileged` namespace because it needs `hostPath`, which `restricted` forbids here (owner's decision, 2026-12-09).
 
 **Read logs** with LogsQL through vmauth, from the same pods that may query metrics:
 
