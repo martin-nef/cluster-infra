@@ -12,7 +12,7 @@ It can't see a node whose Kubernetes crashed while its containers and network st
 
 ## How it works
 
-When a pod starts, it sets up its node's check through healthchecks.io's API: period 1 minute, grace 5 minutes, every integration on. Then it pings `https://hc-ping.com/<ping key>/<node name>`. So **a new node needs no set-up**, and a change to a check's timing in healthchecks.io lasts only until the pod restarts: change it in `daemonset.yaml`.
+When a pod starts, it sets up its node's check through healthchecks.io's API: period 1 minute, grace 15 minutes, every integration on. So a node is quiet for about 16 minutes before it alerts, and a normal reboot never does. Then it pings `https://hc-ping.com/<ping key>/<node name>`. So **a new node needs no set-up**, and a change to a check's timing in healthchecks.io lasts only until the pod restarts: change it in `daemonset.yaml`.
 
 Two keys, both SOPS: the ping key (`secrets.yaml`) and a read-write API key (`api.secrets.yaml`).
 
