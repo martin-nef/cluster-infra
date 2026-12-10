@@ -29,13 +29,23 @@ spec:
       containers:
         - name: ping
           image: curlimages/curl:8.23.0@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93
-          # The check's slug is the node's name; ?create=1 makes a missing
-          # check. The URL goes in on stdin, so the key isn't in the arguments.
+          # First it sets up its node's check (created or corrected: period 1
+          # minute, grace 15 so that a reboot is no alert, every integration),
+          # then it pings. The check's slug is the node's name. The keys go in on stdin, so they aren't
+          # in the arguments.
           command:
             - sh
             - -c
             - |
+              set_up() {
+                printf 'header = "X-Api-Key: %s"\n' "$API_KEY" |
+                  curl -fsS -m 10 -o /dev/null -K - https://healthchecks.io/api/v3/checks/ --json '{
+                    "name": "'"$NODE"'", "slug": "'"$NODE"'", "unique": ["slug"],
+                    "timeout": 60, "grace": 900, "channels": "*"}'
+              }
+              ready=
               while :; do
+                if [ -z "$ready" ]; then set_up && ready=1 || echo "check set-up failed"; fi
                 printf 'url = "https://hc-ping.com/%s/%s?create=1"\n' "$PING_KEY" "$NODE" |
                   curl -fsS -m 10 --retry 3 -o /dev/null -K - || echo "ping failed"
                 sleep 60
@@ -50,6 +60,11 @@ spec:
                 secretKeyRef:
                   name: healthchecks
                   key: ping-key
+            - name: API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: healthchecks-api
+                  key: api-key
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
