@@ -1,14 +1,16 @@
 name: shelltest
 
 # Runs the shell test suites on PRs that touch a tested script or the tests:
-# tests/flux-helm.test.sh (flux-helm.sh, against throwaway local repos with a
+# tests/flux.test.sh (flux.sh, against throwaway local repos with a stubbed
+# cluster and GitHub), tests/flux-helm.test.sh (flux-helm.sh, against throwaway local repos with a
 # stubbed gh) and tests/tailscale-flannel-guard.test.sh (the k3s restart guard
-# from roles/base, against a fake /sys and stubbed systemctl). Neither needs
-# secrets and nothing leaves the runner. Both run under dash (sh on Ubuntu) and
+# from roles/base, against a fake /sys and stubbed systemctl). None needs
+# secrets and nothing leaves the runner. All run under dash (sh on Ubuntu) and
 # bash, since the scripts have to work in both.
 on:
   pull_request:
     paths:
+      - flux.sh
       - flux-helm.sh
       - ansible/roles/base/files/tailscale-flannel-guard.sh
       - tests/**
@@ -39,11 +41,15 @@ jobs:
         with:
           version: ${{ env.FLUX_VERSION }}
 
+      - name: Run flux tests
+        run: tests/flux.test.sh "${{ matrix.shell }}"
+
       # kubectl and perl come with the runner image, so no check is skipped.
       - name: Run flux-helm tests
+        if: ${{ !cancelled() }}
         run: tests/flux-helm.test.sh "${{ matrix.shell }}"
 
-      # Runs even if the flux-helm tests failed, so both results show.
+      # Each runs even if the others failed, so every result shows.
       - name: Run tailscale-flannel-guard tests
         if: ${{ !cancelled() }}
         run: tests/tailscale-flannel-guard.test.sh "${{ matrix.shell }}"
