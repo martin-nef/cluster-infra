@@ -1,0 +1,61 @@
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: event-bus
+  namespace: flux-system
+spec:
+  interval: 1m0s
+  ref:
+    branch: main
+  secretRef:
+    name: event-bus-auth
+  url: ssh://git@github.com/martin-nef/event-bus.git
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: event-bus
+  namespace: flux-system
+spec:
+  decryption:
+    provider: sops
+    secretRef:
+      name: event-bus-sops-age
+  interval: 10m0s
+  path: ./deploy
+  prune: true
+  serviceAccountName: app-event-bus
+  sourceRef:
+    kind: GitRepository
+    name: event-bus
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: event-bus
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+  labels:
+    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/enforce-version: latest
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: app-event-bus
+  namespace: flux-system
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: flux-app
+  namespace: event-bus
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: flux-app
+subjects:
+  - kind: ServiceAccount
+    name: app-event-bus
+    namespace: flux-system
