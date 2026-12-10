@@ -152,7 +152,7 @@ Open https://grafana.nefcloud.top. oauth2-proxy signs you in with Google, the sa
 
 Grafana's sidecar (`grafana-sc-dashboard`) watches ConfigMaps labelled `grafana_dashboard` in every namespace and loads each JSON key as a dashboard. Grafana rescans within 30 s. Delete the ConfigMap and the dashboard goes.
 
-- **Where.** An app's dashboard lives in that app's repo, next to its `deploy/`. Cluster-wide dashboards live in `dashboards/` here: `claude-code-usage.json` (tokens, cost and sessions per agent and model).
+- **Where.** An app's dashboard lives in that app's repo, next to its `deploy/`. Cluster-wide dashboards live in `dashboards/` here: `claude-code-usage.json` (cost and sessions per agent).
 - **How.** Build it in the UI, then use *Export → Save to file*, with the datasource set to uid `victoria-metrics`. Commit the JSON and add it to a `configMapGenerator` with the label, as `kustomization.yaml` does:
 
   ```yaml
@@ -225,6 +225,6 @@ vmauth passes `query`, `hits`, `facets`, `stats_query`, `stats_query_range`, `st
 1. VictoriaMetrics and the collector (this directory), from upstream Helm charts.
 2. Grafana behind oauth2-proxy, with VictoriaMetrics as its datasource (this directory).
 3. All the agents send their metrics: Claude Code in claude-remote, the night-shift workers and the pr-reviewer Jobs. Their egress allows are already in place, so this step sets the env vars of *Send metrics from an app*, step 2, in each agent's own repo.
-4. Dashboards from git, through the sidecar. The first: Claude Code usage (tokens, cost, sessions).
+4. Dashboards from git, through the sidecar. The first: Claude Code usage (cost, sessions).
 5. Logs: VictoriaLogs (this directory), then a collector that ships pod logs, so the logs of finished Jobs survive.
 6. Alerts, only those the owner asks for. To start, two, each a phone push (ntfy): a node is down, and a dead-man's switch (an always-firing heartbeat to a free external check). No alerts on agents, crash loops or setup waits (owner, 2026-12-08).
