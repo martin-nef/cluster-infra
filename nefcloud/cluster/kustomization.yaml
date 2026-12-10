@@ -11,3 +11,4 @@ resources:
   - headlamp
   - observability
   - log-shipper
+  - node-heartbeat
