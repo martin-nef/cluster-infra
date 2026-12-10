@@ -131,8 +131,9 @@ extraInitContainers:
         memory: 16Mi
       limits:
         cpu: 500m
-        # The copy is 213 MB; page cache counts here but is reclaimed.
-        memory: 64Mi
+        # The copied files count as page cache: the copy peaks at 232 MB and
+        # is OOM-killed at 128Mi. Only used while it runs, before Grafana.
+        memory: 512Mi
         ephemeral-storage: 512Mi
     volumeMounts:
       - name: storage

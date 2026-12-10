@@ -289,7 +289,7 @@ spec:
         limits:
           cpu: 500m
           ephemeral-storage: 512Mi
-          memory: 64Mi
+          memory: 512Mi
         requests:
           cpu: 10m
           memory: 16Mi
