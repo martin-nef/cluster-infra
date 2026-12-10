@@ -54,7 +54,7 @@ An app is its own GitHub repo under `martin-nef/` with its manifests in `deploy/
 
 ### SOPS
 
-`flux.sh` sets it up for a new app: the `<name>-sops-age` secret with the app's own age key, the `decryption` block in `nefcloud/apps/<name>.yaml`, and a PR in the app repo whose `.sops.yaml` has the public key. Merge that PR before you add secrets. (`smart-reviewer` uses the shared `flux-sops-age`; `scratchpad` has no secrets and no key.)
+`flux.sh` sets it up for a new app: the `<name>-sops-age` secret with the app's own age key, the `decryption` block in `nefcloud/apps/<name>.yaml`, and a PR in the app repo whose `.sops.yaml` has the public key. Merge that PR before you add secrets. A second PR adds the key to ops-broker's `deploy/secret-keys.txt`, so the owner can type secrets on the ops page (`github-commit-secret`); a rotated key gets one too. (`smart-reviewer` uses the shared `flux-sops-age`; `scratchpad` has no secrets and no key.)
 
 For an app registered without it, add the `decryption` block by hand (copy another app's) after the secret exists: an agent files a `create-sops-age-key` request for it with the ops broker (martin-nef/ops-broker `docs/verbs.md`).
 
