@@ -4,7 +4,8 @@ One small pod per node pings [healthchecks.io](https://healthchecks.io) every mi
 
 ## Why it works this way
 
-- **It watches from outside.** Grafana can't send this alert: it has no internet, and it runs on one of the nodes it would watch.
+- **It watches from outside.** What runs on a node can't report that node dead.
+- **It depends on nothing else here.** Grafana being down isn't a node being down, so Grafana has no part in it.
 - **It is the dead-man's switch too.** If the whole cluster or the internet connection dies, every node goes quiet.
 
 It can't see a node whose Kubernetes crashed while its containers and network still run: that node keeps pinging.
