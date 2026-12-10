@@ -30,8 +30,8 @@ spec:
         - name: ping
           image: curlimages/curl:8.23.0@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93
           # First it sets up its node's check (created or corrected: period 1
-          # minute, grace 15 so that a reboot is no alert, every integration), then it pings. The check's
-          # slug is the node's name. The keys go in on stdin, so they aren't
+          # minute, grace 15 so that a reboot is no alert, every integration),
+          # then it pings. The check's slug is the node's name. The keys go in on stdin, so they aren't
           # in the arguments.
           command:
             - sh
