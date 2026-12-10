@@ -12,3 +12,4 @@ resources:
   - night-shift.yaml
   - ops-broker.yaml
   - scratchpad.yaml
+  - event-bus.yaml
