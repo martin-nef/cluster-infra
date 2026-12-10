@@ -1,0 +1,64 @@
+# One pod per node pings healthchecks.io every minute (README.md). Handwritten:
+# no chart does just this.
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: node-heartbeat
+  namespace: node-heartbeat
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: node-heartbeat
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: node-heartbeat
+    spec:
+      # Every node, the tainted low-RAM ones too.
+      tolerations:
+        - operator: Exists
+      automountServiceAccountToken: false
+      # sh ignores SIGTERM as PID 1, and there is nothing to finish.
+      terminationGracePeriodSeconds: 1
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: ping
+          image: curlimages/curl:8.23.0@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93
+          # The check's slug is the node's name; ?create=1 makes a missing
+          # check. The URL goes in on stdin, so the key isn't in the arguments.
+          command:
+            - sh
+            - -c
+            - |
+              while :; do
+                printf 'url = "https://hc-ping.com/%s/%s?create=1"\n' "$PING_KEY" "$NODE" |
+                  curl -fsS -m 10 --retry 3 -o /dev/null -K - || echo "ping failed"
+                sleep 60
+              done
+          env:
+            - name: NODE
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+            - name: PING_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: healthchecks
+                  key: ping-key
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 1m
+              memory: 8Mi
+            limits:
+              cpu: 100m
+              memory: 32Mi
