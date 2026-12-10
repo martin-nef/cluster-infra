@@ -324,6 +324,9 @@ spec:
       news:
         news_feed_enabled: false
       plugins:
+        disable_plugins: cloudwatch, elasticsearch, grafana-postgresql-datasource,
+          grafana-pyroscope-datasource, influxdb, jaeger, loki, mssql, mysql, opentsdb,
+          stackdriver, tempo, zipkin
         preinstall_disabled: true
       server:
         root_url: https://grafana.nefcloud.top
