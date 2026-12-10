@@ -99,6 +99,9 @@ helm upgrade --install tailscale-release tailscale/tailscale-operator \
 
 ### Shell scripts
 
+`tests/flux.test.sh [sh|bash]` runs `flux.sh` against throwaway local repos with a stubbed cluster and GitHub;
+`.github/workflows/shelltest.yml` runs it on PRs that touch `flux.sh` or `tests/`.
+
 `.github/workflows/shellcheck.yml` runs [shellcheck](https://www.shellcheck.net) on PRs that touch a
 `*.sh` file, and only on the scripts the PR changes (changing the workflow checks them all). It pins
 shellcheck 0.11.0; to run exactly that locally:
