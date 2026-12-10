@@ -60,7 +60,7 @@ For an app registered without it, add the `decryption` block by hand (copy anoth
 
 To add secrets: in the app repo root run `sops deploy/secrets.yaml` (it opens an editor and encrypts on save), then add `secrets.yaml` to `resources:` in `deploy/kustomization.yaml`. Don't commit an empty placeholder `secrets.yaml`: sops refuses to encrypt an empty file, and `sops` won't open an unencrypted one.
 
-The private key is only in the `<name>-sops-age` secret. To decrypt a file locally, git-ignore `age.agekey` and fetch it: `kubectl -n flux-system get secret <name>-sops-age -o jsonpath='{.data.age\.agekey}' | base64 -d > age.agekey`.
+Only Flux decrypts secrets: the private key is only in the `<name>-sops-age` secret, which agents can't read. Break-glass, for the owner only: decrypt locally, with the key fetched by an admin kubectl.
 
 ### Checking it worked
 
