@@ -59,3 +59,30 @@ subjects:
   - kind: ServiceAccount
     name: app-event-bus
     namespace: flux-system
+---
+# By hand, not stamped: the event bus gives its apps their tokens with a
+# cluster-wide policy (martin-nef/event-bus deploy/token-policy.yaml). Whoever
+# writes that policy can change any pod in the cluster, so every change to
+# event-bus deploy/ waits for the owner (ops-broker code-triggers.json).
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: app-event-bus
+rules:
+  - apiGroups: [admissionregistration.k8s.io]
+    resources: [mutatingadmissionpolicies, mutatingadmissionpolicybindings]
+    resourceNames: [event-bus-token]
+    verbs: [get, create, update, patch, delete]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: app-event-bus
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: app-event-bus
+subjects:
+  - kind: ServiceAccount
+    name: app-event-bus
+    namespace: flux-system
