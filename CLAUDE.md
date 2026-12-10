@@ -19,10 +19,10 @@ An app is its own GitHub repo under `martin-nef/` with its manifests in `deploy/
 2. Add one line to `flux-apps`: `name [repo] [branch] [path] [account]`. Use `-` to keep a default. Defaults: `repo=name`, `branch=main`, `path=./deploy`, `account=app`. Example: `playit playit-gg` for app `playit` in repo `playit-gg`.
 3. Commit and push to `main`. Previous registrations were committed straight to `main` (e.g. `add project-zomboid app`).
 4. The `Flux` workflow (`.github/workflows/flux.yml`, runs on push to `main`) pipes `flux.sh` over SSH to shitbox. For each app in `flux-apps` it:
-   - opens a draft PR from branch `<name>-flux-bootstrap` adding `nefcloud/apps/<name>.yaml` (a `GitRepository`, a `Kustomization`, the namespace with Pod Security `baseline`, and the app's account) and appending it to `nefcloud/apps/kustomization.yaml`. It skips apps whose manifest is already on `main` or whose branch is already pushed.
+   - opens a PR from branch `<name>-flux-bootstrap` adding `nefcloud/apps/<name>.yaml` (a `GitRepository`, a `Kustomization`, the namespace with Pod Security `baseline`, and the app's account) and appending it to `nefcloud/apps/kustomization.yaml`. It skips apps whose manifest is already on `main` or whose branch is already pushed.
    - creates a read-only deploy key `flux-<name>` on the app repo and the `<name>-auth` secret in `flux-system`, unless that secret already exists.
    - creates the app's SOPS key and its PR in the app repo (*SOPS*, below), unless they already exist.
-5. Check that the workflow run was green (an app whose key is missing fails to apply), then review and merge the draft PR (`flux-check.yml` validates PRs that touch `nefcloud/**`). Flux picks the app up after the merge. Until step 6 is done its Kustomization shows `kustomization path not found`, which is expected.
+5. Check that the workflow run was green (an app whose key is missing fails to apply), then review and merge the PR (`flux-check.yml` validates PRs that touch `nefcloud/**`). Flux picks the app up after the merge. Until step 6 is done its Kustomization shows `kustomization path not found`, which is expected.
 6. After the PR is merged, stamp out the Kustomization in the app repo (skip if it already has one at the registered path):
 
    Create `deploy/kustomization.yaml` in the app repo containing:

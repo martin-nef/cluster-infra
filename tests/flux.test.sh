@@ -146,6 +146,7 @@ setup "# comment" demo
 run
 check "succeeds" passed
 check "opens two PRs: its registration and its .sops.yaml" prs 2
+check "the PRs are not drafts" not grep -q draft "$CURL_LOG"
 check "gets a deploy key" test -e "$CLUSTER/demo-auth"
 check "gets a SOPS key" grep -q SECRET- "$CLUSTER/demo-sops-age"
 check "its manifest decrypts with that key" manifest_has demo "name: demo-sops-age"
