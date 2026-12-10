@@ -4,4 +4,5 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - secrets.yaml
+  - api.secrets.yaml
   - daemonset.yaml

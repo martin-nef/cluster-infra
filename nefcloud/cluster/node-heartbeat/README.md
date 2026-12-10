@@ -12,12 +12,13 @@ It can't see a node whose Kubernetes crashed while its containers and network st
 
 ## How it works
 
-Each pod pings `https://hc-ping.com/<ping key>/<node name>`, so each node is its own check. A node's first ping creates its check. The ping key is in `secrets.yaml` (SOPS).
+When a pod starts, it sets up its node's check through healthchecks.io's API: period 1 minute, grace 5 minutes, every integration on. Then it pings `https://hc-ping.com/<ping key>/<node name>`. So **a new node needs no set-up**, and a change to a check's timing in healthchecks.io lasts only until the pod restarts: change it in `daemonset.yaml`.
 
-## Set up
+Two keys, both SOPS: the ping key (`secrets.yaml`) and a read-write API key (`api.secrets.yaml`).
 
-In healthchecks.io, for each new check: **Period** 1 minute, **Grace** 5 minutes (it starts at 1 day and 1 hour). Under **Integrations**, add what should reach your phone.
+## Look after it
 
+- **How it reaches your phone:** healthchecks.io's **Integrations**. After adding one, restart the pods so every check gets it.
 - **Before planned downtime of a node,** pause its check.
 - **After removing a node for good,** delete its check.
-- **To change the ping key,** edit it with `sops nefcloud/cluster/node-heartbeat/secrets.yaml`, then restart the pods: they read it at start.
+- **To change a key,** edit its file with `sops`, then restart the pods: they read it at start.
