@@ -1,0 +1,28 @@
+# Whether each node is Ready, for the node-down alert (README.md). Only nodes,
+# and only that metric: the chart's ClusterRole then reads nodes and nothing
+# else.
+fullnameOverride: kube-state-metrics
+collectors: [nodes]
+metricAllowlist: [kube_node_status_condition]
+prometheusScrape: false
+resources:
+  requests:
+    cpu: 5m
+    memory: 24Mi
+    ephemeral-storage: 16Mi
+  limits:
+    cpu: 100m
+    memory: 64Mi
+    ephemeral-storage: 64Mi
+# Beside Grafana and VictoriaMetrics: if shitbox dies, this must be alive to
+# say so. If its own node dies, so does Grafana, and the dead-man's switch
+# tells.
+affinity:
+  nodeAffinity:
+    preferredDuringSchedulingIgnoredDuringExecution:
+      - weight: 100
+        preference:
+          matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: NotIn
+              values: [shitbox]

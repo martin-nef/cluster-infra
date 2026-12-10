@@ -60,3 +60,14 @@ server:
       # VictoriaMetrics sizes its caches from this (60% by default).
       memory: 512Mi
       ephemeral-storage: 256Mi
+  # Node status, for the node-down alert. This list replaces the chart's, which
+  # would scrape everything in the cluster.
+  scrape:
+    enabled: true
+    config:
+      global:
+        scrape_interval: 30s
+      scrape_configs:
+        - job_name: kube-state-metrics
+          static_configs:
+            - targets: [kube-state-metrics.observability.svc.cluster.local:8080]

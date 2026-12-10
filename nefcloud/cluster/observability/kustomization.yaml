@@ -9,6 +9,7 @@ resources:
   - namespace.yaml
   - networkpolicy.yaml
   - rbac.yaml
+  - secrets.yaml
   - helmrepo.yaml
   - pvc.yaml
   - helmrelease.yaml

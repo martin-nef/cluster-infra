@@ -51,7 +51,7 @@ grafana.ini:
     enabled: false
   users:
     auto_assign_org_role: Admin
-  # Nothing here may reach the internet.
+  # The internet is for alerts (below): no phoning home.
   analytics:
     reporting_enabled: false
     check_for_updates: false
@@ -110,8 +110,111 @@ datasources:
         url: http://vmauth.observability.svc.cluster.local:8427
         editable: false
 
-# The VictoriaLogs plugin isn't in Grafana's image, and Grafana has no
-# internet to download it. Our own image carries it (martin-nef/grafana-plugins:
+# Alerts (README.md, "Alerts"). Only what the owner asks for: node down, and
+# the dead-man's switch. The chart runs this through Helm's templates, so
+# Grafana's own {{ }} are escaped; ${...} come from the Secret.
+envFromSecrets:
+  - name: grafana-alerts
+alerting:
+  contactpoints.yaml:
+    apiVersion: 1
+    contactPoints:
+      - orgId: 1
+        name: phone
+        receivers:
+          - uid: phone
+            type: webhook
+            settings:
+              # ntfy's own template for Grafana writes the title and text.
+              url: https://ntfy.sh/${NTFY_TOPIC}?template=grafana&priority=urgent&click=https://grafana.nefcloud.top/alerting/list
+      - orgId: 1
+        name: dead-mans-switch
+        receivers:
+          - uid: dead-mans-switch
+            type: webhook
+            disableResolveMessage: true
+            settings:
+              url: ${HEALTHCHECK_URL}
+  policies.yaml:
+    apiVersion: 1
+    policies:
+      - orgId: 1
+        receiver: phone
+        group_by: [alertname, node]
+        group_wait: 10s
+        group_interval: 1m
+        repeat_interval: 4h
+        routes:
+          - receiver: dead-mans-switch
+            object_matchers: [[heartbeat, "=~", "true"]]
+            group_wait: 0s
+            group_interval: 1m
+            repeat_interval: 1m
+  rules.yaml:
+    apiVersion: 1
+    groups:
+      - orgId: 1
+        name: critical
+        folder: Alerts
+        interval: 1m
+        rules:
+          - uid: node-down
+            title: Node down
+            condition: down
+            for: 5m
+            # No data is the dead-man's switch's business.
+            noDataState: OK
+            execErrState: OK
+            annotations:
+              summary: '{{ `{{ $labels.node }}` }} has not been ready for 5 minutes.'
+            data:
+              - refId: ready
+                relativeTimeRange: {from: 300, to: 0}
+                datasourceUid: victoria-metrics
+                model:
+                  refId: ready
+                  expr: max by (node) (kube_node_status_condition{condition="Ready",status="true"})
+                  instant: true
+              - refId: down
+                datasourceUid: __expr__
+                model:
+                  refId: down
+                  type: threshold
+                  expression: ready
+                  conditions:
+                    - evaluator: {type: lt, params: [1]}
+          # Always firing: it pings healthchecks.io about every minute. The
+          # pings stop, and healthchecks.io alerts, when Grafana, the metrics,
+          # the node status or the internet is gone.
+          - uid: heartbeat
+            title: Heartbeat
+            condition: alive
+            for: 0s
+            noDataState: OK
+            execErrState: OK
+            labels:
+              heartbeat: "true"
+            annotations:
+              summary: Always firing, so silence means trouble.
+            data:
+              - refId: nodes
+                relativeTimeRange: {from: 300, to: 0}
+                datasourceUid: victoria-metrics
+                model:
+                  refId: nodes
+                  expr: count(kube_node_status_condition{condition="Ready",status="true"})
+                  instant: true
+              - refId: alive
+                datasourceUid: __expr__
+                model:
+                  refId: alive
+                  type: threshold
+                  expression: nodes
+                  conditions:
+                    - evaluator: {type: gt, params: [0]}
+
+# The VictoriaLogs plugin isn't in Grafana's image, and downloading it at start
+# would run whatever came down. Our own image carries it (martin-nef/grafana-plugins:
 # pinned and checksummed), and this copies it in at start. Pinned by digest;
 # the tag is only for people.
 extraInitContainers:

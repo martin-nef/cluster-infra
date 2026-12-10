@@ -47,10 +47,11 @@ Everything except the namespace, its NetworkPolicies, one ClusterRole and the da
 | Part | File | What it is |
 |---|---|---|
 | Namespace | `namespace.yaml` | PodSecurity `restricted`. |
-| NetworkPolicies | `networkpolicy.yaml` | Default deny. Allows DNS, pods in any namespace to the collector on 4318 and to vmauth on 8427, the collector, vmauth and Grafana to VictoriaMetrics on 8428, Traefik to Grafana on 3000, Grafana to the apiserver on 6443 and to vmauth on 8427, and vmauth and the log shipper to VictoriaLogs on 9428. Nothing else. |
+| NetworkPolicies | `networkpolicy.yaml` | Default deny. Allows DNS, pods in any namespace to the collector on 4318 and to vmauth on 8427, the collector, vmauth and Grafana to VictoriaMetrics on 8428, Traefik to Grafana on 3000, Grafana to the apiserver on 6443 and to vmauth on 8427, and vmauth and the log shipper to VictoriaLogs on 9428, VictoriaMetrics to kube-state-metrics on 8080 and that to the apiserver, and Grafana to public HTTPS. Nothing else. |
 | VictoriaMetrics | `values-victoria-metrics.yaml` | Chart `victoria-metrics-single` 0.53.0 (v1.158.0). One replica, a Deployment (`Recreate`) on the PVC in `pvc.yaml`, which keeps the data from before the chart. 50m/128Mi requests, 500m/512Mi limits. Also scrapes its own metrics every 30 s. |
 | OTel collector | `values-otel-collector.yaml` | Chart `opentelemetry-collector` 0.184.3, core distribution 0.166.0, metrics pipeline only. 20m/64Mi requests, 200m/256Mi limits. |
 | vmauth | `values-vmauth.yaml` | Chart `victoria-metrics-auth` 0.48.0 (v1.158.0), VictoriaMetrics' proxy. Passes the read-only query paths only, PromQL and LogsQL. 10m/32Mi requests, 200m/128Mi limits. |
+| kube-state-metrics | `values-kube-state-metrics.yaml` | Chart `kube-state-metrics` 9.1.1 (v2.20.0). Whether each node is ready, for the node-down alert. 5m/24Mi requests, 100m/64Mi limits. |
 | VictoriaLogs | `values-victoria-logs.yaml` | Chart `victoria-logs-single` 0.13.14 (v1.55.0). One replica, a StatefulSet, 5Gi local-path. 30 days, or less once the logs take 4GiB. 20m/64Mi requests, 500m/512Mi limits. |
 | Grafana | `values-grafana.yaml` | Chart `grafana` 14.7.1 from grafana-community (Grafana 13.3.2), behind oauth2-proxy. 20m/128Mi requests, 500m/384Mi limits; its dashboard sidecar 5m/64Mi and 100m/128Mi. |
 | Sidecar's role | `rbac.yaml` | `grafana-read-configmaps`: read ConfigMaps in every namespace, for the dashboard sidecar. Handwritten because the chart's role also reads every Secret. |
@@ -145,7 +146,7 @@ Open https://grafana.nefcloud.top. oauth2-proxy signs you in with Google, the sa
 - **Sign-in.** Traefik's `oauth2-proxy-google` middleware asks oauth2-proxy, then sets `X-Auth-Request-Email` on the request and replaces any value the client sent. Grafana's auth proxy trusts that header and creates the user on the first visit, as the org's Admin. Only the addresses in oauth2-proxy's `admin-emails` can sign in. The login form and basic auth are off. The header is safe only because Traefik is the one pod that may reach Grafana (`allow-grafana-from-traefik`).
 - **From git only.** The datasource is provisioned from `values-grafana.yaml`, dashboards from ConfigMaps (below). Grafana has no volume: its SQLite database is on an `emptyDir`, so anything you save in the UI is lost at the next restart.
 - **The datasource.** `VictoriaMetrics` (uid `victoria-metrics`), type Prometheus, reads VictoriaMetrics on 8428 directly, not through vmauth. Why: dashboards send many queries at the same time, and vmauth allows 4. Grafana sends only queries; an Admin could still reach other API paths through Grafana's datasource proxy, and that is the owner.
-- **No internet.** Update checks, analytics, the news feed and plugin downloads are off, and the default-deny policy blocks any other egress.
+- **The internet only for alerts.** Grafana may reach public HTTPS, to push them. Update checks, analytics, the news feed and plugin downloads are off.
 - **The chart.** `grafana/helm-charts` deprecated its `grafana` chart; it moved to `grafana-community/helm-charts`, which this uses.
 
 ### Add a dashboard
@@ -210,7 +211,20 @@ curl -s $L/streams --data-urlencode 'query=*'
 
 vmauth passes `query`, `hits`, `facets`, `stats_query`, `stats_query_range`, `streams`, `stream_ids`, `stream_field_names`, `stream_field_values`, `field_names` and `field_values`. It refuses `tail`, which streams until the client hangs up and would hold one of its 4 request slots. It also refuses inserts, deletes and the web UI.
 
-**In Grafana:** *Explore*, data source *VictoriaLogs*, then LogsQL. For example `_time:1h k8s.namespace.name:night-shift`. There is no live tail, because vmauth refuses `tail`. The plugin comes from our own image, [martin-nef/grafana-plugins](https://github.com/martin-nef/grafana-plugins), which an init container copies in, so Grafana needs no internet.
+**In Grafana:** *Explore*, data source *VictoriaLogs*, then LogsQL. For example `_time:1h k8s.namespace.name:night-shift`. There is no live tail, because vmauth refuses `tail`. The plugin comes from our own image, [martin-nef/grafana-plugins](https://github.com/martin-nef/grafana-plugins), which an init container copies in, so nothing unreviewed is downloaded at start.
+
+## Alerts
+
+Grafana's own alerting, in `values-grafana.yaml` (`alerting:`). **Only alerts the owner asked for**, so don't add one on your own:
+
+| Alert | When | Where |
+|---|---|---|
+| Node down | Kubernetes reports a node not ready for 5 minutes | Grafana to ntfy, urgent. Again every 4 hours, and once when it is back. |
+| Dead-man's switch | Grafana's always-firing `Heartbeat` stops pinging | healthchecks.io to the phone |
+
+The dead-man's switch covers what Grafana can't report itself: Grafana, the metrics, kube-state-metrics, their node or the internet being gone. The heartbeat needs the node status to fire, so if that goes missing, the pings stop too.
+
+Node status comes from kube-state-metrics, which reads nodes and nothing else. The ntfy topic and the ping URL are in `secrets.yaml` (SOPS; Secret `grafana-alerts`). Grafana reads them at start, so restart it after a change. An ntfy topic has no password: whoever knows the name can read it and post to it.
 
 ## Limits
 

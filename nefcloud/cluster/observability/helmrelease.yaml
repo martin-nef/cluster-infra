@@ -55,6 +55,16 @@ spec:
           ephemeral-storage: 64Mi
           memory: 128Mi
       retentionPeriod: 90d
+      scrape:
+        config:
+          global:
+            scrape_interval: 30s
+          scrape_configs:
+          - job_name: kube-state-metrics
+            static_configs:
+            - targets:
+              - kube-state-metrics.observability.svc.cluster.local:8080
+        enabled: true
       securityContext:
         allowPrivilegeEscalation: false
         capabilities:
@@ -256,6 +266,113 @@ spec:
               values:
               - shitbox
           weight: 100
+    alerting:
+      contactpoints.yaml:
+        apiVersion: 1
+        contactPoints:
+        - name: phone
+          orgId: 1
+          receivers:
+          - settings:
+              url: https://ntfy.sh/${NTFY_TOPIC}?template=grafana&priority=urgent&click=https://grafana.nefcloud.top/alerting/list
+            type: webhook
+            uid: phone
+        - name: dead-mans-switch
+          orgId: 1
+          receivers:
+          - disableResolveMessage: true
+            settings:
+              url: ${HEALTHCHECK_URL}
+            type: webhook
+            uid: dead-mans-switch
+      policies.yaml:
+        apiVersion: 1
+        policies:
+        - group_by:
+          - alertname
+          - node
+          group_interval: 1m
+          group_wait: 10s
+          orgId: 1
+          receiver: phone
+          repeat_interval: 4h
+          routes:
+          - group_interval: 1m
+            group_wait: 0s
+            object_matchers:
+            - - heartbeat
+              - =~
+              - "true"
+            receiver: dead-mans-switch
+            repeat_interval: 1m
+      rules.yaml:
+        apiVersion: 1
+        groups:
+        - folder: Alerts
+          interval: 1m
+          name: critical
+          orgId: 1
+          rules:
+          - annotations:
+              summary: '{{ `{{ $labels.node }}` }} has not been ready for 5 minutes.'
+            condition: down
+            data:
+            - datasourceUid: victoria-metrics
+              model:
+                expr: max by (node) (kube_node_status_condition{condition="Ready",status="true"})
+                instant: true
+                refId: ready
+              refId: ready
+              relativeTimeRange:
+                from: 300
+                to: 0
+            - datasourceUid: __expr__
+              model:
+                conditions:
+                - evaluator:
+                    params:
+                    - 1
+                    type: lt
+                expression: ready
+                refId: down
+                type: threshold
+              refId: down
+            execErrState: OK
+            for: 5m
+            noDataState: OK
+            title: Node down
+            uid: node-down
+          - annotations:
+              summary: Always firing, so silence means trouble.
+            condition: alive
+            data:
+            - datasourceUid: victoria-metrics
+              model:
+                expr: count(kube_node_status_condition{condition="Ready",status="true"})
+                instant: true
+                refId: nodes
+              refId: nodes
+              relativeTimeRange:
+                from: 300
+                to: 0
+            - datasourceUid: __expr__
+              model:
+                conditions:
+                - evaluator:
+                    params:
+                    - 0
+                    type: gt
+                expression: nodes
+                refId: alive
+                type: threshold
+              refId: alive
+            execErrState: OK
+            for: 0s
+            labels:
+              heartbeat: "true"
+            noDataState: OK
+            title: Heartbeat
+            uid: heartbeat
     automountServiceAccountToken: true
     datasources:
       datasources.yaml:
@@ -277,6 +394,8 @@ spec:
           type: victoriametrics-logs-datasource
           uid: victoria-logs
           url: http://vmauth.observability.svc.cluster.local:8427
+    envFromSecrets:
+    - name: grafana-alerts
     extraInitContainers:
     - command:
       - cp
@@ -450,3 +569,45 @@ spec:
       name: default
     vector:
       enabled: false
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: kube-state-metrics
+  namespace: observability
+spec:
+  chart:
+    spec:
+      chart: kube-state-metrics
+      reconcileStrategy: ChartVersion
+      sourceRef:
+        kind: HelmRepository
+        name: prometheus-community
+      version: 9.1.1
+  interval: 10m0s
+  values:
+    affinity:
+      nodeAffinity:
+        preferredDuringSchedulingIgnoredDuringExecution:
+        - preference:
+            matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: NotIn
+              values:
+              - shitbox
+          weight: 100
+    collectors:
+    - nodes
+    fullnameOverride: kube-state-metrics
+    metricAllowlist:
+    - kube_node_status_condition
+    prometheusScrape: false
+    resources:
+      limits:
+        cpu: 100m
+        ephemeral-storage: 64Mi
+        memory: 64Mi
+      requests:
+        cpu: 5m
+        ephemeral-storage: 16Mi
+        memory: 24Mi
