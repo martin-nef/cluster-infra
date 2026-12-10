@@ -126,6 +126,24 @@ setup() {
     echo readme > "$WORK/src/README.md"
     commit "${line%% *}"
   done
+  mkdir -p "$WORK/src/deploy"
+  echo "# keys" > "$WORK/src/deploy/secret-keys.txt"
+  commit ops-broker
+}
+
+# listed <line>: ops-broker's list of SOPS keys with this line.
+listed() {
+  rm -rf "$WORK/git/ops-broker.git"
+  mkdir -p "$WORK/src/deploy"
+  echo "$1" > "$WORK/src/deploy/secret-keys.txt"
+  commit ops-broker
+}
+
+# key_pr_has <app> <line>: the branch of the app's ops-broker PR lists the line.
+key_pr_has() {
+  local branch
+  branch="$(git -C "$WORK/git/ops-broker.git" for-each-ref --format='%(refname:short)' "refs/heads/sops-key-$1-*")"
+  [ -n "$branch" ] && show ops-broker "$branch:deploy/secret-keys.txt" | grep -qxF -- "$2"
 }
 
 # registered <app> <text>: merge a manifest holding the text into cluster-infra.
@@ -145,7 +163,9 @@ section "a new app"
 setup "# comment" demo
 run
 check "succeeds" passed
-check "opens two PRs: its registration and its .sops.yaml" prs 2
+check "opens three PRs: its registration, its .sops.yaml and its key in ops-broker" prs 3
+check "ops-broker gets the key" key_pr_has demo "demo $(age-keygen -y < "$CLUSTER/demo-sops-age")"
+check "and keeps its list" key_pr_has demo "# keys"
 check "the PRs are not drafts" not grep -q draft "$CURL_LOG"
 check "gets a deploy key" test -e "$CLUSTER/demo-auth"
 check "gets a SOPS key" grep -q SECRET- "$CLUSTER/demo-sops-age"
@@ -162,7 +182,7 @@ section "a second run changes nothing"
 key="$(cat "$CLUSTER/demo-sops-age")"
 run
 check "succeeds" passed
-check "opens no more PRs" prs 2
+check "opens no more PRs" prs 3
 check "keeps the key" test "$key" = "$(cat "$CLUSTER/demo-sops-age")"
 
 section "a full-account app"
@@ -188,10 +208,37 @@ echo mine > "$WORK/src/.sops.yaml"
 rm -rf "$WORK/git/demo.git"
 commit demo
 echo SECRET-mine > "$CLUSTER/demo-sops-age"
+listed "demo age1publicmine"
 run
 check "one with its key and .sops.yaml succeeds" passed
 check "keeps its key" grep -qx SECRET-mine "$CLUSTER/demo-sops-age"
 check "and gets no PR" prs 0
+
+section "a key ops-broker doesn't list"
+listed "demo age1publicold"
+run
+check "a rotated key succeeds" passed
+check "and gets one PR" prs 1
+check "with the new key" key_pr_has demo "demo age1publicmine"
+check "and the old one" key_pr_has demo "demo age1publicold"
+run
+check "a second run opens no more" prs 1
+
+setup "demo app"
+git clone -q "$WORK/git/demo.git" "$WORK/src" && rm -rf "$WORK/src/.git"
+commit app
+run
+check "an app named unlike its repo succeeds" passed
+check "is listed by its repo" key_pr_has demo "app $(age-keygen -y < "$CLUSTER/demo-sops-age")"
+
+setup demo
+rm -rf "$WORK/git/ops-broker.git"
+mkdir "$WORK/src"
+echo readme > "$WORK/src/README.md"
+commit ops-broker
+run
+check "an ops-broker without the list is left alone" prs 2
+check "and the run succeeds" passed
 
 section "errors stop the run"
 setup demo
