@@ -16,3 +16,4 @@ ops-broker - - - full
 scratchpad - - - full
 event-bus
 devbox
+codex-remote
