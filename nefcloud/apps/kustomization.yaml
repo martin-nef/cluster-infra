@@ -13,3 +13,4 @@ resources:
   - ops-broker.yaml
   - scratchpad.yaml
   - event-bus.yaml
+  - devbox.yaml
