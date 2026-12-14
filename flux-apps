@@ -15,3 +15,4 @@ night-shift agent-harness - - full
 ops-broker - - - full
 scratchpad - - - full
 event-bus
+devbox
