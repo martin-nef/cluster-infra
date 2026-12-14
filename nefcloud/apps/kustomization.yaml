@@ -14,3 +14,4 @@ resources:
   - scratchpad.yaml
   - event-bus.yaml
   - devbox.yaml
+  - codex-remote.yaml
