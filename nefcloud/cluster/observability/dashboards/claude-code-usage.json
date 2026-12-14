@@ -4,10 +4,10 @@
   "tags": [
     "claude-code"
   ],
-  "description": "Cost and sessions of the agents' Claude Code (claude-remote, night-shift, pr-reviewer), from its OpenTelemetry metrics.",
+  "description": "Cost and sessions of the agents' Claude Code (claude-remote, night-shift, pr-reviewer, devbox), from its OpenTelemetry metrics.",
   "editable": false,
   "schemaVersion": 41,
-  "version": 2,
+  "version": 3,
   "refresh": "5m",
   "timezone": "browser",
   "time": {
@@ -244,6 +244,21 @@
                 }
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "devbox"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#9a6bd6"
+                }
+              }
+            ]
           }
         ]
       },
@@ -356,6 +371,21 @@
                 "value": {
                   "mode": "fixed",
                   "fixedColor": "#00a888"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "devbox"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#9a6bd6"
                 }
               }
             ]
