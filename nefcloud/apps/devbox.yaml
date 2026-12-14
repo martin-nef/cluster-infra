@@ -1,0 +1,61 @@
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: devbox
+  namespace: flux-system
+spec:
+  interval: 1m0s
+  ref:
+    branch: main
+  secretRef:
+    name: devbox-auth
+  url: ssh://git@github.com/martin-nef/devbox.git
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: devbox
+  namespace: flux-system
+spec:
+  decryption:
+    provider: sops
+    secretRef:
+      name: devbox-sops-age
+  interval: 10m0s
+  path: ./deploy
+  prune: true
+  serviceAccountName: app-devbox
+  sourceRef:
+    kind: GitRepository
+    name: devbox
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: devbox
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+  labels:
+    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/enforce-version: latest
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: app-devbox
+  namespace: flux-system
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: flux-app
+  namespace: devbox
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: flux-app
+subjects:
+  - kind: ServiceAccount
+    name: app-devbox
+    namespace: flux-system
