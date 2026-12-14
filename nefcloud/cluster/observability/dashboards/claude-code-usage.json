@@ -1,13 +1,14 @@
 {
   "uid": "claude-code-usage",
-  "title": "Claude Code usage",
+  "title": "Agent token usage",
   "tags": [
-    "claude-code"
+    "agents",
+    "token-usage"
   ],
-  "description": "Cost and sessions of the agents' Claude Code (claude-remote, night-shift, pr-reviewer), from its OpenTelemetry metrics.",
+  "description": "Token usage, estimated API costs and sessions across agents. Cost panels exclude models without a reported price.",
   "editable": false,
   "schemaVersion": 41,
-  "version": 2,
+  "version": 4,
   "refresh": "5m",
   "timezone": "browser",
   "time": {
@@ -25,10 +26,10 @@
           "uid": "victoria-metrics"
         },
         "query": {
-          "query": "label_values(claude_code_token_usage_tokens_total, agent)",
+          "query": "label_values({__name__=~\"(agent|claude_code)_(token_usage_tokens|session_count|cost_usage_USD)_total|agent_exporter_ticks_total\"}, agent)",
           "refId": "agent"
         },
-        "definition": "label_values(claude_code_token_usage_tokens_total, agent)",
+        "definition": "label_values({__name__=~\"(agent|claude_code)_(token_usage_tokens|session_count|cost_usage_USD)_total|agent_exporter_ticks_total\"}, agent)",
         "includeAll": true,
         "multi": true,
         "allValue": ".*",
@@ -46,7 +47,7 @@
       "id": 1,
       "type": "stat",
       "title": "Total cost",
-      "description": "What the tokens would cost at API prices. The agents run on a subscription.",
+      "description": "Estimated API cost for priced models. Subscription charges may differ.",
       "datasource": {
         "type": "prometheus",
         "uid": "victoria-metrics"
@@ -64,7 +65,7 @@
             "type": "prometheus",
             "uid": "victoria-metrics"
           },
-          "expr": "sum(increase_pure(claude_code_cost_usage_USD_total{agent=~\"$agent\"}[$__range]))",
+          "expr": "sum(increase_pure({__name__=~\"(agent|claude_code)_cost_usage_USD_total\",agent=~\"$agent\"}[$__range]))",
           "instant": true,
           "range": false
         }
@@ -117,7 +118,7 @@
             "type": "prometheus",
             "uid": "victoria-metrics"
           },
-          "expr": "sum(increase_pure(claude_code_session_count_total{agent=~\"$agent\"}[$__range]))",
+          "expr": "sum(increase_pure({__name__=~\"(agent|claude_code)_session_count_total\",agent=~\"$agent\"}[$__range]))",
           "instant": true,
           "range": false
         }
@@ -172,7 +173,7 @@
             "type": "prometheus",
             "uid": "victoria-metrics"
           },
-          "expr": "sum by (agent) (increase_pure(claude_code_cost_usage_USD_total{agent=~\"$agent\"}[$__interval] offset -$__interval))",
+          "expr": "sum by (agent) (increase_pure({__name__=~\"(agent|claude_code)_cost_usage_USD_total\",agent=~\"$agent\"}[$__interval] offset -$__interval))",
           "legendFormat": "{{agent}}"
         }
       ],
@@ -244,8 +245,92 @@
                 }
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "devbox"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#9a6bd6"
+                }
+              }
+            ]
           }
         ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "sum"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc",
+          "hideZeros": true
+        }
+      }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Cost by model",
+      "description": "At API prices. One bar is one slice of the time range; zoom in and the slices get shorter, down to a minute.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoria-metrics"
+      },
+      "gridPos": {
+        "h": 11,
+        "w": 24,
+        "x": 0,
+        "y": 15
+      },
+      "interval": "1m",
+      "maxDataPoints": 60,
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoria-metrics"
+          },
+          "expr": "sum by (model) (increase_pure({__name__=~\"(agent|claude_code)_cost_usage_USD_total\",agent=~\"$agent\"}[$__interval] offset -$__interval))",
+          "legendFormat": "{{model}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "decimals": 2,
+          "min": 0,
+          "noValue": "0",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "bars",
+            "barAlignment": 1,
+            "barWidthFactor": 0.8,
+            "fillOpacity": 100,
+            "lineWidth": 0,
+            "axisSoftMin": 0,
+            "axisGridShow": true,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
       },
       "options": {
         "legend": {
@@ -276,7 +361,7 @@
         "h": 11,
         "w": 24,
         "x": 0,
-        "y": 15
+        "y": 26
       },
       "interval": "1m",
       "maxDataPoints": 60,
@@ -287,7 +372,7 @@
             "type": "prometheus",
             "uid": "victoria-metrics"
           },
-          "expr": "sum by (agent) (increase_pure(claude_code_session_count_total{agent=~\"$agent\"}[$__interval] offset -$__interval))",
+          "expr": "sum by (agent) (increase_pure({__name__=~\"(agent|claude_code)_session_count_total\",agent=~\"$agent\"}[$__interval] offset -$__interval))",
           "legendFormat": "{{agent}}"
         }
       ],
@@ -359,8 +444,91 @@
                 }
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "devbox"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#9a6bd6"
+                }
+              }
+            ]
           }
         ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "sum"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc",
+          "hideZeros": true
+        }
+      }
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Tokens by model",
+      "description": "Reported tokens across all token types, including models without a cost estimate.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoria-metrics"
+      },
+      "gridPos": {
+        "h": 11,
+        "w": 24,
+        "x": 0,
+        "y": 37
+      },
+      "interval": "1m",
+      "maxDataPoints": 60,
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoria-metrics"
+          },
+          "expr": "sum by (model) (increase_pure({__name__=~\"(agent|claude_code)_token_usage_tokens_total\",agent=~\"$agent\"}[$__interval] offset -$__interval))",
+          "legendFormat": "{{model}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "noValue": "0",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "bars",
+            "barAlignment": 1,
+            "barWidthFactor": 0.8,
+            "fillOpacity": 100,
+            "lineWidth": 0,
+            "axisSoftMin": 0,
+            "axisGridShow": true,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
       },
       "options": {
         "legend": {
