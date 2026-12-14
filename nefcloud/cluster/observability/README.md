@@ -80,7 +80,9 @@ The release names (`victoria-metrics`, `otel-collector`, `vmauth`) are the Servi
 
 The collector accepts pods from every namespace, so the observability side needs no change. In the app's namespace you need one or two changes:
 
-**1. Let the app out.** Only if the app's namespace has a default-deny egress policy. The agents' namespaces (claude-remote, night-shift, pr-reviewer) already have this allow, `allow-observability`. ops-broker has default-deny egress too, and has no allow yet. This change is a NetworkPolicy, so the ops broker holds `human-review` on it for the owner.
+The Agent token usage dashboard combines Claude Code counters (`claude_code_*`) and Codex counters (`agent_*`). Codex exporter heartbeats populate the agent filter even before the first session. Models without a reported cost still appear in Tokens by model.
+
+**1. Let the app out.** Only if the app's namespace has a default-deny egress policy. The agents' namespaces (claude-remote, night-shift, pr-reviewer, devbox, codex-remote) already have this allow, `allow-observability`. ops-broker has default-deny egress too, and has no allow yet. This change is a NetworkPolicy, so the ops broker holds `human-review` on it for the owner.
 
 A policy in observability cannot open this. Egress is decided by the policies in the sender's own namespace, so each default-deny namespace needs its own allow. Add it next to its other NetworkPolicies:
 
@@ -152,7 +154,7 @@ Open https://grafana.nefcloud.top. oauth2-proxy signs you in with Google, the sa
 
 Grafana's sidecar (`grafana-sc-dashboard`) watches ConfigMaps labelled `grafana_dashboard` in every namespace and loads each JSON key as a dashboard. Grafana rescans within 30 s. Delete the ConfigMap and the dashboard goes.
 
-- **Where.** An app's dashboard lives in that app's repo, next to its `deploy/`. Cluster-wide dashboards live in `dashboards/` here: `claude-code-usage.json` (cost and sessions per agent).
+- **Where.** An app's dashboard lives in that app's repo, next to its `deploy/`. Cluster-wide dashboards live in `dashboards/` here: `claude-code-usage.json` (Agent token usage, with costs and sessions by agent and costs and tokens by model).
 - **How.** Build it in the UI, then use *Export → Save to file*, with the datasource set to uid `victoria-metrics`. Commit the JSON and add it to a `configMapGenerator` with the label, as `kustomization.yaml` does:
 
   ```yaml
@@ -225,6 +227,6 @@ vmauth passes `query`, `hits`, `facets`, `stats_query`, `stats_query_range`, `st
 1. VictoriaMetrics and the collector (this directory), from upstream Helm charts.
 2. Grafana behind oauth2-proxy, with VictoriaMetrics as its datasource (this directory).
 3. All the agents send their metrics: Claude Code in claude-remote, the night-shift workers and the pr-reviewer Jobs. Their egress allows are already in place, so this step sets the env vars of *Send metrics from an app*, step 2, in each agent's own repo.
-4. Dashboards from git, through the sidecar. The first: Claude Code usage (cost, sessions).
+4. Dashboards from git, through the sidecar. The first: Agent token usage (cost, sessions, tokens).
 5. Logs: VictoriaLogs (this directory), then a collector that ships pod logs, so the logs of finished Jobs survive.
 6. Alerts, only those the owner asks for. To start, two, each a phone push (ntfy): a node is down, and a dead-man's switch (an always-firing heartbeat to a free external check). No alerts on agents, crash loops or setup waits (owner, 2026-12-08).
