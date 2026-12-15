@@ -60,30 +60,66 @@ subjects:
     name: app-codex-remote
     namespace: flux-system
 ---
-# App reconciliation is namespace-scoped. Manage cluster RBAC here.
-# Built-in view reads namespaced resources across all namespaces, including
-# potentially sensitive pod logs and ConfigMaps. It excludes Secrets, exec
-# and port-forward. Flux's CRDs aggregate into it (flux-view-flux-system).
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRoleBinding
+# Guard the recipient and keep delegated writes out of the runtime role.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
 metadata:
-  name: codex-remote-view
-roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: ClusterRole
-  name: view
-subjects:
-  - kind: ServiceAccount
-    name: codex-remote
-    namespace: codex-remote
+  name: codex-remote-rbac
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [rbac.authorization.k8s.io]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [clusterroles, clusterrolebindings]
+  matchConditions:
+    - name: codex-flux
+      expression: "request.userInfo.username == 'system:serviceaccount:flux-system:app-codex-remote'"
+  validations:
+    - expression: >-
+        request.resource.resource != 'clusterroles' ||
+        (object.metadata.name == 'codex-remote-read' &&
+         !has(object.aggregationRule) &&
+         object.rules.all(r, r.verbs.all(v, v in ['get', 'list', 'watch'])))
+      message: Codex may manage only its supplemental read role.
+    - expression: >-
+        request.resource.resource != 'clusterrolebindings' ||
+        (object.subjects.size() == 1 &&
+         object.subjects[0].kind == 'ServiceAccount' &&
+         object.subjects[0].namespace == 'codex-remote' &&
+         object.subjects[0].name == 'codex-remote' &&
+         ((object.metadata.name == 'codex-remote-view' && object.roleRef.name == 'view') ||
+          (object.metadata.name == 'codex-remote-read' && object.roleRef.name == 'codex-remote-read')))
+      message: Only the Codex runtime account may receive its two read bindings.
 ---
-# What view leaves out that debugging the cluster needs: cluster-scoped
-# objects, metrics, RBAC and the CRDs of Traefik, Tailscale and k3s.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: codex-remote-rbac
+spec:
+  policyName: codex-remote-rbac
+  validationActions: [Deny]
+---
+# Flux uses named server-side apply and prune. The supplemental reads
+# below are the delegation ceiling enforced by Kubernetes without escalate.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
-  name: codex-remote-read
+  name: app-codex-remote
 rules:
+  - apiGroups: [rbac.authorization.k8s.io]
+    resources: [clusterroles]
+    resourceNames: [codex-remote-read]
+    verbs: [create, patch, delete]
+  - apiGroups: [rbac.authorization.k8s.io]
+    resources: [clusterrolebindings]
+    resourceNames: [codex-remote-view, codex-remote-read]
+    verbs: [create, patch, delete]
+  - apiGroups: [rbac.authorization.k8s.io]
+    resources: [clusterroles]
+    resourceNames: [view]
+    verbs: [bind]
   - apiGroups: [""]
     resources: [nodes, persistentvolumes]
     verbs: [get, list, watch]
@@ -115,12 +151,12 @@ rules:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:
-  name: codex-remote-read
+  name: app-codex-remote
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
-  name: codex-remote-read
+  name: app-codex-remote
 subjects:
   - kind: ServiceAccount
-    name: codex-remote
-    namespace: codex-remote
+    name: app-codex-remote
+    namespace: flux-system

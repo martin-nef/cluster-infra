@@ -9,7 +9,7 @@ This repo holds cluster-wide config only: the nodes, the services every app shar
 - `nefcloud/apps/<name>.yaml` (generated, see below) and its line in `flux-apps`. It also holds the app's namespace and its account: Flux applies the app as `app-<name>`, which may only change that namespace, with the kinds in `nefcloud/cluster/flux-app/role.yaml`. If Flux says an app is `forbidden` to apply something, that role is why. The apps marked `full` in `flux-apps` are applied as cluster admin instead, because they create cluster-wide objects, and keep their namespace in their own `deploy/`;
 - the app's SOPS key for Flux (`<name>-sops-age`, see below).
 
-Everything else of a Flux app goes in its own repo's `deploy/`, including its namespaced RBAC and NetworkPolicy. Cluster-scoped RBAC for an app's Flux account or its own ServiceAccount cannot be applied by the namespace-scoped Flux account, so it goes by hand in `nefcloud/apps/<name>.yaml` (see `event-bus.yaml` and `codex-remote.yaml`). Changes to RBAC, NetworkPolicy, quotas and admission still wait for the owner (ops-broker `code-triggers.json`), so an agent can't widen its own app's limits alone.
+Everything else of a Flux app goes in its own repo's `deploy/`, including its namespaced RBAC and NetworkPolicy. Keep cluster-wide delegation in `nefcloud/apps/<name>.yaml` (see `event-bus.yaml` and `codex-remote.yaml`). An app may manage only explicitly delegated cluster resources in its own repo. Changes to RBAC, NetworkPolicy, quotas and admission still wait for the owner (ops-broker `code-triggers.json`), so an agent can't widen its own app's limits alone.
 
 ## Adding a new Flux app
 
