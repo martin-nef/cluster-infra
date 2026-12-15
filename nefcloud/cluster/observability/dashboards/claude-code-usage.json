@@ -8,7 +8,7 @@
   "description": "Token usage, estimated API costs and sessions across agents. Cost panels exclude models without a reported price.",
   "editable": false,
   "schemaVersion": 41,
-  "version": 4,
+  "version": 5,
   "refresh": "5m",
   "timezone": "browser",
   "time": {
@@ -47,7 +47,7 @@
       "id": 1,
       "type": "stat",
       "title": "Total cost",
-      "description": "Estimated API cost for priced models. Subscription charges may differ.",
+      "description": "Estimated API cost for priced models. DeepSeek Flash is priced from its tokens at DeepSeek's rates. Subscription charges may differ.",
       "datasource": {
         "type": "prometheus",
         "uid": "victoria-metrics"
@@ -65,7 +65,7 @@
             "type": "prometheus",
             "uid": "victoria-metrics"
           },
-          "expr": "sum(increase_pure({__name__=~\"(agent|claude_code)_cost_usage_USD_total\",agent=~\"$agent\"}[$__range]))",
+          "expr": "WITH (t = time() - 120, peak = 1 + (day_of_week(t) >=bool 1) * (day_of_week(t) <=bool 5) * ((hour(t) >=bool 1) * (hour(t) <bool 4) + (hour(t) >=bool 6) * (hour(t) <bool 10))) sum(union(increase_pure({__name__=~\"(agent|claude_code)_cost_usage_USD_total\",model!~\"deepseek-flash.*\",agent=~\"$agent\"}[$__range]), sum_over_time((union(increase_pure(claude_code_token_usage_tokens_total{model=~\"deepseek-flash.*\",agent=~\"$agent\",type=\"input\"}[2m]) * 0.15, increase_pure(claude_code_token_usage_tokens_total{model=~\"deepseek-flash.*\",agent=~\"$agent\",type=\"cacheRead\"}[2m]) * 0.003, increase_pure(claude_code_token_usage_tokens_total{model=~\"deepseek-flash.*\",agent=~\"$agent\",type=\"output\"}[2m]) * 0.6) * peak / 1e6)[$__range:2m])))",
           "instant": true,
           "range": false
         }
@@ -153,7 +153,7 @@
       "id": 3,
       "type": "timeseries",
       "title": "Cost by agent",
-      "description": "At API prices. One bar is one slice of the time range; zoom in and the slices get shorter, down to a minute.",
+      "description": "At API prices; DeepSeek Flash at DeepSeek's own rates. One bar is one slice of the time range; zoom in and the slices get shorter, down to a minute.",
       "datasource": {
         "type": "prometheus",
         "uid": "victoria-metrics"
@@ -173,7 +173,7 @@
             "type": "prometheus",
             "uid": "victoria-metrics"
           },
-          "expr": "sum by (agent) (increase_pure({__name__=~\"(agent|claude_code)_cost_usage_USD_total\",agent=~\"$agent\"}[$__interval] offset -$__interval))",
+          "expr": "WITH (t = time() - 120, peak = 1 + (day_of_week(t) >=bool 1) * (day_of_week(t) <=bool 5) * ((hour(t) >=bool 1) * (hour(t) <bool 4) + (hour(t) >=bool 6) * (hour(t) <bool 10))) sum by (agent) (union(increase_pure({__name__=~\"(agent|claude_code)_cost_usage_USD_total\",model!~\"deepseek-flash.*\",agent=~\"$agent\"}[$__interval] offset -$__interval), sum_over_time((union(increase_pure(claude_code_token_usage_tokens_total{model=~\"deepseek-flash.*\",agent=~\"$agent\",type=\"input\"}[2m]) * 0.15, increase_pure(claude_code_token_usage_tokens_total{model=~\"deepseek-flash.*\",agent=~\"$agent\",type=\"cacheRead\"}[2m]) * 0.003, increase_pure(claude_code_token_usage_tokens_total{model=~\"deepseek-flash.*\",agent=~\"$agent\",type=\"output\"}[2m]) * 0.6) * peak / 1e6)[$__interval:2m] offset -$__interval)))",
           "legendFormat": "{{agent}}"
         }
       ],
@@ -283,7 +283,7 @@
       "id": 5,
       "type": "timeseries",
       "title": "Cost by model",
-      "description": "At API prices. One bar is one slice of the time range; zoom in and the slices get shorter, down to a minute.",
+      "description": "At API prices; DeepSeek Flash at DeepSeek's own rates. One bar is one slice of the time range; zoom in and the slices get shorter, down to a minute.",
       "datasource": {
         "type": "prometheus",
         "uid": "victoria-metrics"
@@ -303,7 +303,7 @@
             "type": "prometheus",
             "uid": "victoria-metrics"
           },
-          "expr": "sum by (model) (increase_pure({__name__=~\"(agent|claude_code)_cost_usage_USD_total\",agent=~\"$agent\"}[$__interval] offset -$__interval))",
+          "expr": "WITH (t = time() - 120, peak = 1 + (day_of_week(t) >=bool 1) * (day_of_week(t) <=bool 5) * ((hour(t) >=bool 1) * (hour(t) <bool 4) + (hour(t) >=bool 6) * (hour(t) <bool 10))) sum by (model) (union(increase_pure({__name__=~\"(agent|claude_code)_cost_usage_USD_total\",model!~\"deepseek-flash.*\",agent=~\"$agent\"}[$__interval] offset -$__interval), sum_over_time((union(increase_pure(claude_code_token_usage_tokens_total{model=~\"deepseek-flash.*\",agent=~\"$agent\",type=\"input\"}[2m]) * 0.15, increase_pure(claude_code_token_usage_tokens_total{model=~\"deepseek-flash.*\",agent=~\"$agent\",type=\"cacheRead\"}[2m]) * 0.003, increase_pure(claude_code_token_usage_tokens_total{model=~\"deepseek-flash.*\",agent=~\"$agent\",type=\"output\"}[2m]) * 0.6) * peak / 1e6)[$__interval:2m] offset -$__interval)))",
           "legendFormat": "{{model}}"
         }
       ],

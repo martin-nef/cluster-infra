@@ -82,6 +82,8 @@ The collector accepts pods from every namespace, so the observability side needs
 
 The Agent token usage dashboard combines Claude Code counters (`claude_code_*`) and Codex counters (`agent_*`). Codex exporter heartbeats populate the agent filter even before the first session. Models without a reported cost still appear in Tokens by model.
 
+**DeepSeek cost is computed in the dashboard.** Claude Code does not know DeepSeek's prices. It reports `deepseek-flash` at $5 input, $0.50 cache read and $25 output per 1M tokens, about 30 times too much. The cost panels ignore that number and multiply the tokens by [DeepSeek's prices](https://api-docs.deepseek.com/quick_start/pricing) (read 2026-12-15): $0.15 input, $0.003 cache read and $0.60 output off-peak, and double at peak (Monday to Friday, 01:00-04:00 and 06:00-10:00 UTC). When DeepSeek changes a price, change it in the three cost panels; past usage is then repriced too. Chinese public holidays are off-peak, but the panels count them as normal days. `claude_code_cost_usage_USD_total` itself stays wrong for this model: do not use it in other queries.
+
 **1. Let the app out.** Only if the app's namespace has a default-deny egress policy. The agents' namespaces (claude-remote, night-shift, pr-reviewer, devbox, codex-remote) already have this allow, `allow-observability`. ops-broker has default-deny egress too, and has no allow yet. This change is a NetworkPolicy, so the ops broker holds `human-review` on it for the owner.
 
 A policy in observability cannot open this. Egress is decided by the policies in the sender's own namespace, so each default-deny namespace needs its own allow. Add it next to its other NetworkPolicies:
