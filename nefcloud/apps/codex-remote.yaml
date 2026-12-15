@@ -59,3 +59,104 @@ subjects:
   - kind: ServiceAccount
     name: app-codex-remote
     namespace: flux-system
+---
+# Guard the recipient and keep delegated writes out of the runtime role.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: codex-remote-rbac
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [rbac.authorization.k8s.io]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [clusterroles, clusterrolebindings]
+  matchConditions:
+    - name: codex-flux
+      expression: "request.userInfo.username == 'system:serviceaccount:flux-system:app-codex-remote'"
+  validations:
+    - expression: >-
+        request.resource.resource != 'clusterroles' ||
+        (object.metadata.name == 'codex-remote-read' &&
+         !has(object.aggregationRule) &&
+         object.rules.all(r, r.verbs.all(v, v in ['get', 'list', 'watch'])))
+      message: Codex may manage only its supplemental read role.
+    - expression: >-
+        request.resource.resource != 'clusterrolebindings' ||
+        (object.subjects.size() == 1 &&
+         object.subjects[0].kind == 'ServiceAccount' &&
+         object.subjects[0].namespace == 'codex-remote' &&
+         object.subjects[0].name == 'codex-remote' &&
+         ((object.metadata.name == 'codex-remote-view' && object.roleRef.name == 'view') ||
+          (object.metadata.name == 'codex-remote-read' && object.roleRef.name == 'codex-remote-read')))
+      message: Only the Codex runtime account may receive its two read bindings.
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: codex-remote-rbac
+spec:
+  policyName: codex-remote-rbac
+  validationActions: [Deny]
+---
+# Flux uses named server-side apply and prune. The supplemental reads
+# below are the delegation ceiling enforced by Kubernetes without escalate.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: app-codex-remote
+rules:
+  - apiGroups: [rbac.authorization.k8s.io]
+    resources: [clusterroles]
+    resourceNames: [codex-remote-read]
+    verbs: [create, patch, delete]
+  - apiGroups: [rbac.authorization.k8s.io]
+    resources: [clusterrolebindings]
+    resourceNames: [codex-remote-view, codex-remote-read]
+    verbs: [create, patch, delete]
+  - apiGroups: [rbac.authorization.k8s.io]
+    resources: [clusterroles]
+    resourceNames: [view]
+    verbs: [bind]
+  - apiGroups: [""]
+    resources: [nodes, persistentvolumes]
+    verbs: [get, list, watch]
+  - apiGroups: [storage.k8s.io]
+    resources: [storageclasses, volumeattachments, csidrivers, csinodes]
+    verbs: [get, list, watch]
+  - apiGroups: [apiextensions.k8s.io]
+    resources: [customresourcedefinitions]
+    verbs: [get, list, watch]
+  - apiGroups: [apiregistration.k8s.io]
+    resources: [apiservices]
+    verbs: [get, list, watch]
+  - apiGroups: [metrics.k8s.io]
+    resources: [nodes, pods]
+    verbs: [get, list]
+  - apiGroups: [rbac.authorization.k8s.io]
+    resources: [roles, rolebindings, clusterroles, clusterrolebindings]
+    verbs: [get, list, watch]
+  - apiGroups: [admissionregistration.k8s.io]
+    resources: [validatingwebhookconfigurations, mutatingwebhookconfigurations]
+    verbs: [get, list, watch]
+  - apiGroups: [networking.k8s.io]
+    resources: [ingressclasses]
+    verbs: [get, list, watch]
+  - apiGroups: [traefik.io, tailscale.com, helm.cattle.io]
+    resources: ["*"]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: app-codex-remote
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: app-codex-remote
+subjects:
+  - kind: ServiceAccount
+    name: app-codex-remote
+    namespace: flux-system
