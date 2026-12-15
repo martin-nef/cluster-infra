@@ -59,3 +59,30 @@ subjects:
   - kind: ServiceAccount
     name: app-devbox
     namespace: flux-system
+---
+# Reuse the runtime roles without delegating RBAC management to app-devbox.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: devbox-view
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: view
+subjects:
+  - kind: ServiceAccount
+    name: devbox
+    namespace: devbox
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: devbox-read
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: codex-remote-read
+subjects:
+  - kind: ServiceAccount
+    name: devbox
+    namespace: devbox
