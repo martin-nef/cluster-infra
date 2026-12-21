@@ -5,6 +5,7 @@ resources:
   - nefcloud-linux.yaml
   - nefcloud-linux-amd64.yaml
   - nefcloud-linux-arm64.yaml
+  - github.secrets.yaml
 patches:
   - path: template.yaml
     target:
