@@ -35,14 +35,14 @@
             - name: shm
               mountPath: /dev/shm
       # Keep checkout, tools and caches in the pod's memory budget.
-      # The ARM node has limited space on its image filesystem.
+      # The four volumes total 4 GiB, leaving 2 GiB for generic jobs even when full.
       volumes:
         - name: workspace
-          emptyDir: {medium: Memory, sizeLimit: 5Gi}
+          emptyDir: {medium: Memory, sizeLimit: 2Gi}
         - name: home
-          emptyDir: {medium: Memory, sizeLimit: 3Gi}
-        - name: tmp
           emptyDir: {medium: Memory, sizeLimit: 1Gi}
+        - name: tmp
+          emptyDir: {medium: Memory, sizeLimit: 512Mi}
         - name: shm
           emptyDir:
             medium: Memory
