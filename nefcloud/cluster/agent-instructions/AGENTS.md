@@ -24,7 +24,9 @@ The command-line tools explain themselves: **`agentctl help` and `opsctl help` a
 `agentctl` tells you where your PRs stand, waits for news, and watches a deploy. **`agentctl help prs` takes you from an open PR to its deploy.**
 
 - `agentctl check REPO#N`: the PR's state, reviews, human-review and checks, with the sign-off link.
-- `agentctl wait REPO#N NAME REPO@SHA ...` follows open PRs, ops requests and Flux deploys together. Run one wait for all pending items. Read all it printed, act, and wait again for what is still open. See `agentctl help wait` for details.
+- Run one `agentctl wait` for all open PRs, ops requests and deploys. For example, `agentctl wait REPO#N NAME REPO@SHA` follows a PR, a request and a deploy together. Use the merge commit SHA for a deploy.
+- The command exits on the first news or after 12 hours. If interrupted, restart the wait for the remaining items.
+- Read all the news, including any deployment failures. Act on it and wait again for what's still open. See `agentctl help wait` for details.
 
 ## The ops broker: opsctl
 
