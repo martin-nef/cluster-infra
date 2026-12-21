@@ -2,10 +2,11 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: actions-runners
 resources:
+  - low-tide-linux.yaml
   - nefcloud-linux.yaml
   - nefcloud-linux-amd64.yaml
   - nefcloud-linux-arm64.yaml
-  - github.secrets.yaml
+  - secrets.yaml
 patches:
   - path: template.yaml
     target:
@@ -26,3 +27,16 @@ patches:
       - op: add
         path: /spec/template/spec/nodeSelector/kubernetes.io~1arch
         value: arm64
+  - target:
+      kind: AutoscalingRunnerSet
+      name: low-tide-linux
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/image
+        value: ghcr.io/martin-nef/low-tide-linux@sha256:9371f8b220f654513e6faf5e126129f81b87cf1327365c0b6506de1657a84559
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/requests/memory
+        value: 6Gi
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/limits/memory
+        value: 10Gi
