@@ -1,0 +1,49 @@
+- op: add
+  path: /spec/template
+  value:
+    spec:
+      restartPolicy: Never
+      serviceAccountName: runner
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      nodeSelector:
+        kubernetes.io/os: linux
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        fsGroup: 1001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: runner
+          image: ghcr.io/martin-nef/nefcloud-linux@sha256:0d2f392c2c28d4018025802e14186450b2389725f62c5f3fa6d71e56d54bb2e9
+          command: [/home/runner/run.sh]
+          env:
+            - {name: HOME, value: /home/runner/job}
+            - {name: DOTNET_INSTALL_DIR, value: /home/runner/job/.dotnet}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests: {cpu: "1", memory: 2Gi, ephemeral-storage: 256Mi}
+            limits: {cpu: "3", memory: 6Gi, ephemeral-storage: 1Gi}
+          volumeMounts:
+            - {name: workspace, mountPath: /home/runner/_work}
+            - {name: home, mountPath: /home/runner/job}
+            - {name: tmp, mountPath: /tmp}
+            - name: shm
+              mountPath: /dev/shm
+      # Keep checkout, tools and caches in the pod's memory budget.
+      # The ARM node has limited space on its image filesystem.
+      volumes:
+        - name: workspace
+          emptyDir: {medium: Memory, sizeLimit: 5Gi}
+        - name: home
+          emptyDir: {medium: Memory, sizeLimit: 3Gi}
+        - name: tmp
+          emptyDir: {medium: Memory, sizeLimit: 1Gi}
+        - name: shm
+          emptyDir:
+            medium: Memory
+            sizeLimit: 512Mi
