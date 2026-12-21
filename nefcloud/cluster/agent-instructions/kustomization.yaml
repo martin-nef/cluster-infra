@@ -1,0 +1,23 @@
+# The platform instructions every agent shares, as one ConfigMap in each
+# agent's namespace. The agent's agent-instructions sidecar
+# (lib/agent-instructions) builds its instruction files from them and from
+# its own. No name hash: the pods mount the ConfigMap as a directory, so a
+# merge here reaches new sessions in about a minute, with no restart.
+# Add an agent: one more entry with its namespace.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+generatorOptions:
+  disableNameSuffixHash: true
+  labels:
+    app.kubernetes.io/name: agent-platform-instructions
+    app.kubernetes.io/part-of: agent-instructions
+configMapGenerator:
+  - name: agent-platform-instructions
+    namespace: claude-remote
+    files: [developer.md, AGENTS.md]
+  - name: agent-platform-instructions
+    namespace: codex-remote
+    files: [developer.md, AGENTS.md]
+  - name: agent-platform-instructions
+    namespace: devbox
+    files: [developer.md, AGENTS.md]
