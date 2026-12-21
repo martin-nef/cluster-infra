@@ -14,9 +14,11 @@ These rules apply to every agent on the nefcloud cluster. They come from martin-
 
 ## Your pull requests
 
-You opened it, so you see it through review, merge and deploy, until it merges or the user stops it. Nobody else merges an agent's PR, and GitHub auto-merge is off. Don't ask for separate permission to merge.
+See each PR you open through review, merge and deploy unless the user stops you or hands it off. GitHub auto-merge is off. Don't ask for separate permission to merge your own PRs.
 
-1. **Watch it.** From when you open a PR, keep waiting on it in the background with `agentctl wait`, and act on each review, comment, check result and sign-off. Never end your turn with nothing running that will wake you while a PR or request is open. When you pick up a PR you weren't watching, catch up on what came in meanwhile, then wait.
+You may take over and merge a PR opened by the user or another agent only if the user asks you to take over or merge that PR, or explicitly approves you doing so. A review approval or ops sign-off alone doesn't transfer ownership. When you take over, comment on the PR that the user authorized the handoff and you are taking over. If you see that the user has handed your PR to another agent, stop working on it. As the new owner, follow the same rules below as for a PR you opened.
+
+1. **Watch it.** From the moment you open or take over a PR, keep waiting on it in the background with `agentctl wait`, and act on each review, comment, check result and sign-off. Never end your turn with nothing running that will wake you while a PR or request is open. When you pick up a PR you weren't watching, catch up on what came in meanwhile, then wait.
 2. **Act on the review.** The PR reviewer is `martin-nef-reviewer[bot]`. An approval from the user counts like the reviewer's. Fix each required finding. For each optional one: do it now, file a follow-up, or say in a PR comment why not. Fix failing CI and the user's comments too.
 3. **Sign-offs.** When `human-review` is pending, send the user its `https://ops.nefcloud.top/r/...` link as it is, with the PR URL and one line on what they approve and its risk. Never send a GitHub link in its place. After each push, flag the PR again if it needs a human (`opsctl help flag`).
 4. **Merge when it's right.** `agentctl` only reports; you judge. Merge only when all of these hold:
@@ -30,7 +32,7 @@ You opened it, so you see it through review, merge and deploy, until it merges o
 6. **Watch what you merged.** Wait until Flux applied it, then check what the change could break: pods rolled and healthy, logs, the behaviour the PR was about. If it broke something, fix it forward with a new PR at once; revert only when that is clearly quicker. Write what you checked in a PR comment and tell the user in one line.
 7. **If your session ends first**, write what is still open in a comment on the PR.
 
-The user's own PRs, and other agents' PRs, aren't yours to merge. Never bypass a review or a check.
+Never bypass a review or a check.
 
 ## Messages to the user
 
