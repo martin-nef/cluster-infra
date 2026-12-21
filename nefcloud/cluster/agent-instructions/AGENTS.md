@@ -25,7 +25,8 @@ The command-line tools explain themselves: **`agentctl help` and `opsctl help` a
 
 - `agentctl check REPO#N`: the PR's state, reviews, human-review and checks, with the sign-off link.
 - Run one `agentctl wait` in the background for all open PRs, ops requests and deploys. For example, `agentctl wait REPO#N NAME REPO@SHA` follows a PR, a request and a deploy together. Use the merge commit SHA for a deploy.
-- When it wakes, read all the news, including any deployment failures. Act on it and wait again for what's still open. The wait ends after 12 hours or sooner if the harness stops it. See `agentctl help wait` for details.
+- The command exits on the first news or after 12 hours. Your harness may stop it sooner. If command completion doesn't resume your session, keep the turn open to collect the result.
+- Read all the news, including any deployment failures. Act on it and wait again for what's still open. See `agentctl help wait` for details.
 
 ## The ops broker: opsctl
 
