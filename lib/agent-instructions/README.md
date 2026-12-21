@@ -25,7 +25,7 @@ There are two layers, in the same order as Codex's two layers:
 | `developer.md` | the hard rules | first part of `CLAUDE.md` | `developer_instructions` in `config.toml` |
 | `AGENTS.md` | the guide | second part of `CLAUDE.md` | `AGENTS.md` |
 
-Each layer is the platform file followed by the agent's own file, if it has one. The platform files are required. The renderer copies every other file of the local directory as it is. For Codex, it adds `developer_instructions` to the start of the local `config.toml`, and it fails if that file already sets the key.
+The rules combine the platform's `developer.md`, the selected harness rules (`claude.md` or `codex.md`), then the agent's own `developer.md` if present. The guide combines the platform's `AGENTS.md` and the agent's optional `AGENTS.md`. All three selected platform files are required. The renderer copies every other file of the local directory as it is. For Codex, it adds `developer_instructions` to the start of the local `config.toml`, and it fails if that file already sets the key.
 
 It writes each file by a rename, so a reader never sees half a file. It writes only the files that changed. If an update fails (for example, a file is missing for a moment), it logs the error and keeps the last good files. If the first render fails, it exits, so a broken setup stops the pod before the agent starts.
 
@@ -43,7 +43,7 @@ Run it as a native sidecar (an init container with `restartPolicy: Always`). Kub
 ```yaml
 initContainers:
   - name: instructions
-    image: ghcr.io/martin-nef/agent-instructions:0.1.0
+    image: ghcr.io/martin-nef/agent-instructions:0.2.0
     restartPolicy: Always
     args: ["-watch", "15s", "claude", "/platform", "/local", "/out"]
     startupProbe:

@@ -23,6 +23,8 @@ func dirs(t *testing.T) (platform, local, out string) {
 	root := t.TempDir()
 	platform, local, out = filepath.Join(root, "platform"), filepath.Join(root, "local"), filepath.Join(root, "out")
 	write(t, platform, "developer.md", "Shared rules.\n")
+	write(t, platform, "claude.md", "Claude rules.\n")
+	write(t, platform, "codex.md", "Codex rules.\n")
 	write(t, platform, "AGENTS.md", "\nShared guide.\n\n")
 	if err := os.MkdirAll(out, 0o755); err != nil {
 		t.Fatal(err)
@@ -39,7 +41,7 @@ func TestClaudeCombinesBothLayersAndCopiesOtherFiles(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "Shared rules.\n\nOwn rules.\n\nShared guide.\n\nOwn guide.\n"
+	want := "Shared rules.\n\nClaude rules.\n\nOwn rules.\n\nShared guide.\n\nOwn guide.\n"
 	if got := string(files["CLAUDE.md"]); got != want {
 		t.Errorf("CLAUDE.md = %q, want %q", got, want)
 	}
@@ -57,7 +59,7 @@ func TestLocalLayersAreOptional(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, want := string(files["CLAUDE.md"]), "Shared rules.\n\nShared guide.\n"; got != want {
+	if got, want := string(files["CLAUDE.md"]), "Shared rules.\n\nClaude rules.\n\nShared guide.\n"; got != want {
 		t.Errorf("CLAUDE.md = %q, want %q", got, want)
 	}
 }
@@ -80,7 +82,7 @@ func TestCodexPutsDeveloperInstructionsFirstInConfig(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := `developer_instructions = "Shared rules.\n\nSay \"hi\"\tthen\\stop.\u007f\n"` + "\n" +
+	want := `developer_instructions = "Shared rules.\n\nCodex rules.\n\nSay \"hi\"\tthen\\stop.\u007f\n"` + "\n" +
 		"approval_policy = \"never\"\n\n[otel]\nx = 1\n"
 	if got := string(files["config.toml"]); got != want {
 		t.Errorf("config.toml =\n%s\nwant\n%s", got, want)
@@ -163,4 +165,17 @@ func keys(m map[string][]byte) []string {
 		k = append(k, name)
 	}
 	return k
+}
+
+func TestOnlySelectedRuntimeRulesAreRequired(t *testing.T) {
+	platform, local, _ := dirs(t)
+	if err := os.Remove(filepath.Join(platform, "codex.md")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := render("codex", platform, local); err == nil {
+		t.Fatal("render without codex.md succeeded")
+	}
+	if _, err := render("claude", platform, local); err != nil {
+		t.Fatal(err)
+	}
 }

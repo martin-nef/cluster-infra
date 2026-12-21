@@ -14,10 +14,10 @@ generatorOptions:
 configMapGenerator:
   - name: agent-platform-instructions
     namespace: claude-remote
-    files: [developer.md, AGENTS.md]
+    files: [developer.md, claude.md, codex.md, AGENTS.md]
   - name: agent-platform-instructions
     namespace: codex-remote
-    files: [developer.md, AGENTS.md]
+    files: [developer.md, claude.md, codex.md, AGENTS.md]
   - name: agent-platform-instructions
     namespace: devbox
-    files: [developer.md, AGENTS.md]
+    files: [developer.md, claude.md, codex.md, AGENTS.md]

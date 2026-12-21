@@ -29,7 +29,10 @@ var developerKey = regexp.MustCompile(`(?m)^\s*developer_instructions\s*=`)
 //	codex:  config.toml with developer_instructions set to the rules, and
 //	        AGENTS.md with the guide
 func render(runtime, platform, local string) (map[string][]byte, error) {
-	developer, err := layer(developerFile, platform, local)
+	if runtime != "claude" && runtime != "codex" {
+		return nil, fmt.Errorf("unknown runtime %q: want claude or codex", runtime)
+	}
+	developer, err := layer(developerFile, platform, local, runtime+".md")
 	if err != nil {
 		return nil, err
 	}
@@ -51,19 +54,20 @@ func render(runtime, platform, local string) (map[string][]byte, error) {
 		}
 		files["config.toml"] = append([]byte("developer_instructions = "+tomlString(developer)+"\n"), config...)
 		files["AGENTS.md"] = []byte(guide)
-	default:
-		return nil, fmt.Errorf("unknown runtime %q: want claude or codex", runtime)
 	}
 	return files, nil
 }
 
-// layer joins the platform's file and the agent's own, if it has one.
-func layer(name, platform, local string) (string, error) {
-	shared, err := os.ReadFile(filepath.Join(platform, name))
-	if err != nil {
-		return "", err
+// layer joins the required platform files, then the agent's own file if present.
+func layer(name, platform, local string, extra ...string) (string, error) {
+	var parts []string
+	for _, file := range append([]string{name}, extra...) {
+		shared, err := os.ReadFile(filepath.Join(platform, file))
+		if err != nil {
+			return "", err
+		}
+		parts = append(parts, strings.TrimSpace(string(shared)))
 	}
-	parts := []string{strings.TrimSpace(string(shared))}
 	own, err := os.ReadFile(filepath.Join(local, name))
 	switch {
 	case err == nil:
