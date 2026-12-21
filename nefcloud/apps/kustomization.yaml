@@ -16,3 +16,4 @@ resources:
   - devbox.yaml
   - codex-remote.yaml
   - github-event-listener.yaml
+  - actions-runners.yaml
