@@ -1,0 +1,18 @@
+# One static binary, alone in the image: the renderer only. The instructions
+# themselves come from the ConfigMaps the pod mounts.
+FROM --platform=$BUILDPLATFORM golang:1.27 AS build
+ARG TARGETOS TARGETARCH
+ARG VERSION=dev
+WORKDIR /src
+COPY go.mod *.go ./
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath \
+    -ldflags="-s -w -X main.version=${VERSION}" -o /agent-instructions .
+
+FROM scratch
+ARG VERSION=dev
+LABEL org.opencontainers.image.source="https://github.com/martin-nef/cluster-infra" \
+      org.opencontainers.image.description="Renders agent instruction files for Claude Code or Codex" \
+      org.opencontainers.image.version="${VERSION}"
+COPY --from=build /agent-instructions /agent-instructions
+USER 65532:65532
+ENTRYPOINT ["/agent-instructions"]
