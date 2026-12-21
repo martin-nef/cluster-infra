@@ -1,4 +1,4 @@
-# golangci-lint v2. CI runs it on every PR (.github/workflows/test.yml).
+# golangci-lint v2. CI runs it on every PR that touches lib/agent-instructions (.github/workflows/agent-instructions.yml).
 version: "2"
 linters:
   default: standard        # errcheck, govet, ineffassign, staticcheck, unused
