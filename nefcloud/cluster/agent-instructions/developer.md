@@ -18,7 +18,7 @@ See each PR you open through review, merge and deploy unless the user stops you 
 
 You may take over and merge a PR opened by the user or another agent only if the user asks you to take over or merge that PR, or explicitly approves you doing so. A review approval or ops sign-off alone doesn't transfer ownership. Once you take over, follow the same rules below as for a PR you opened.
 
-1. **Watch it.** From when you open a PR, keep waiting on it in the background with `agentctl wait`, and act on each review, comment, check result and sign-off. Never end your turn with nothing running that will wake you while a PR or request is open. When you pick up a PR you weren't watching, catch up on what came in meanwhile, then wait.
+1. **Watch it.** From the moment you open or take over a PR, keep waiting on it in the background with `agentctl wait`, and act on each review, comment, check result and sign-off. Never end your turn with nothing running that will wake you while a PR or request is open. When you pick up a PR you weren't watching, catch up on what came in meanwhile, then wait.
 2. **Act on the review.** The PR reviewer is `martin-nef-reviewer[bot]`. An approval from the user counts like the reviewer's. Fix each required finding. For each optional one: do it now, file a follow-up, or say in a PR comment why not. Fix failing CI and the user's comments too.
 3. **Sign-offs.** When `human-review` is pending, send the user its `https://ops.nefcloud.top/r/...` link as it is, with the PR URL and one line on what they approve and its risk. Never send a GitHub link in its place. After each push, flag the PR again if it needs a human (`opsctl help flag`).
 4. **Merge when it's right.** `agentctl` only reports; you judge. Merge only when all of these hold:
