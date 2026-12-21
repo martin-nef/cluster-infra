@@ -17,9 +17,9 @@ const usage = `usage:
   agent-instructions [-watch INTERVAL] RUNTIME PLATFORM LOCAL OUT
   agent-instructions ready OUT
 
-RUNTIME is claude or codex. PLATFORM holds the shared developer.md and
-AGENTS.md; LOCAL the agent's own (optional) and its other config files; OUT
-gets the result. With -watch it renders again every INTERVAL and rewrites only
+RUNTIME is claude or codex. PLATFORM holds developer.md, RUNTIME.md and AGENTS.md.
+LOCAL holds optional agent instructions and other config files. OUT gets
+the result. With -watch it renders again every INTERVAL and rewrites only
 what changed. "ready" exits 0 once OUT has been rendered (a startup probe).
 `
 
