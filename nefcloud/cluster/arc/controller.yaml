@@ -1,0 +1,55 @@
+# flux-helm.sh only generates HTTP charts. GitHub distributes ARC via OCI.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: arc-system
+  labels:
+    pod-security.kubernetes.io/enforce: baseline
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: arc
+  namespace: arc-system
+spec:
+  interval: 1h
+  url: oci://ghcr.io/actions/actions-runner-controller-charts/gha-runner-scale-set-controller
+  ref:
+    tag: 0.15.1
+    digest: sha256:c2497a6dedaaa723322abfe9ea2f5a81b9b8fbb90b38e45d7835b6c7629a3aae
+  layerSelector:
+    mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
+    operation: copy
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: arc
+  namespace: arc-system
+spec:
+  interval: 10m
+  chartRef:
+    kind: OCIRepository
+    name: arc
+  install:
+    crds: Create
+  upgrade:
+    crds: CreateReplace
+  values:
+    serviceAccount:
+      name: arc-controller
+    flags:
+      watchSingleNamespace: actions-runners
+      logLevel: info
+    podSecurityContext:
+      seccompProfile:
+        type: RuntimeDefault
+    securityContext:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      runAsNonRoot: true
+      capabilities:
+        drop: [ALL]
+    resources:
+      requests: {cpu: 50m, memory: 96Mi}
+      limits: {cpu: 500m, memory: 384Mi}
