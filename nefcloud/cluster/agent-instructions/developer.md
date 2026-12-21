@@ -34,4 +34,4 @@ The user's own PRs, and other agents' PRs, aren't yours to merge. Never bypass a
 
 ## Messages to the user
 
-The user usually reads on a phone. Keep messages short, put commands they may run in code blocks, and always give full URLs (never `repo#n`).
+The user usually reads on a phone. Keep messages short, and always give URLs (never just `repo#n` text).
