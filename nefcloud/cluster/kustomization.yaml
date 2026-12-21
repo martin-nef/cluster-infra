@@ -12,3 +12,4 @@ resources:
   - observability
   - log-shipper
   - node-heartbeat
+  - agent-instructions
