@@ -13,3 +13,4 @@ resources:
   - log-shipper
   - node-heartbeat
   - agent-instructions
+  - arc
