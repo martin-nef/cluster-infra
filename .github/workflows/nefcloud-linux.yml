@@ -1,0 +1,17 @@
+name: nefcloud-linux
+on:
+  pull_request:
+    paths: [lib/nefcloud-linux/**, .github/workflows/nefcloud-linux.yml, .github/workflows/native-image.yml]
+  push:
+    branches: [main]
+    paths: [lib/nefcloud-linux/**, .github/workflows/nefcloud-linux.yml, .github/workflows/native-image.yml]
+permissions:
+  contents: read
+  packages: write
+jobs:
+  runner:
+    uses: ./.github/workflows/native-image.yml
+    with:
+      image: nefcloud-linux
+      dockerfile: lib/nefcloud-linux/Dockerfile
+      context: lib/nefcloud-linux
