@@ -1,0 +1,15 @@
+[worker.oci]
+  max-parallelism = 2
+  gc = true
+
+  # Reclaim idle records and cap retained cache between builds. In-use
+  # snapshots are protected, so the pod also has a storage limit.
+  [[worker.oci.gcpolicy]]
+    all = true
+    keepDuration = "1h"
+    reservedSpace = "1MB"
+    maxUsedSpace = "1MB"
+  [[worker.oci.gcpolicy]]
+    all = true
+    reservedSpace = "1MB"
+    maxUsedSpace = "1GB"

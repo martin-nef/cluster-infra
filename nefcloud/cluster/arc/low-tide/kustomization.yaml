@@ -7,6 +7,7 @@ resources:
   - nefcloud-linux-amd64.yaml
   - nefcloud-linux-arm64.yaml
   - secrets.yaml
+  - secrets-buildkit.yaml
 patches:
   - path: template.yaml
     target:
@@ -40,3 +41,21 @@ patches:
       - op: replace
         path: /spec/template/spec/containers/0/resources/limits/memory
         value: 10Gi
+  # Only explicit native build pools have access to the repository's builders.
+  - target:
+      kind: AutoscalingRunnerSet
+      name: nefcloud-linux-(amd64|arm64)
+    patch: |-
+      - op: add
+        path: /spec/template/metadata
+        value:
+          labels:
+            nefcloud.top/builder: low-tide
+      - op: add
+        path: /spec/template/spec/volumes/-
+        value:
+          name: buildkit-client
+          secret: {secretName: buildkit-client, defaultMode: 288}
+      - op: add
+        path: /spec/template/spec/containers/0/volumeMounts/-
+        value: {name: buildkit-client, mountPath: /etc/buildkit/tls, readOnly: true}

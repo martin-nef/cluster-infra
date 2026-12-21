@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: low-tide-buildkit
+  labels:
+    # RootlessKit needs user namespaces and mount syscalls. Keep this exception
+    # separate from the restricted ARC namespace. No tenant RoleBindings.
+    pod-security.kubernetes.io/enforce: privileged

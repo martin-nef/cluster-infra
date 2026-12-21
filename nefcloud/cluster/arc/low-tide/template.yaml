@@ -17,7 +17,24 @@
       containers:
         - name: runner
           image: ghcr.io/martin-nef/nefcloud-linux@sha256:0d2f392c2c28d4018025802e14186450b2389725f62c5f3fa6d71e56d54bb2e9
-          command: [/home/runner/run.sh]
+          command: [/bin/bash, -ec]
+          args:
+            - |
+              # Keep 20% free after a full workspace. The scheduler accounts for
+              # requests, not the actual usage of other data on the same disk.
+              work=/mnt/work-ram
+              if df -Pk /mnt/work-disk | awk 'NR==2 && $4 - 14*1024*1024 >= $2/5 {ok=1} END {exit !ok}'; then
+                work=/mnt/work-disk
+              fi
+              echo "Runner workspace: $work"
+              ln -sT "$work" /home/runner/_work
+              if [ -d /etc/buildkit/tls ]; then
+                tls=/etc/buildkit/tls
+                docker buildx create --name native --driver remote --use \
+                  --driver-opt "cacert=$tls/ca.pem,cert=$tls/cert.pem,key=$tls/key.pem" \
+                  tcp://buildkit.low-tide-buildkit.svc.cluster.local:1234
+              fi
+              exec /home/runner/run.sh
           env:
             - {name: HOME, value: /home/runner/job}
             - {name: DOTNET_INSTALL_DIR, value: /home/runner/job/.dotnet}
@@ -26,18 +43,21 @@
             capabilities:
               drop: [ALL]
           resources:
-            requests: {cpu: "1", memory: 2Gi, ephemeral-storage: 256Mi}
-            limits: {cpu: "3", memory: 6Gi, ephemeral-storage: 1Gi}
+            requests: {cpu: "1", memory: 2Gi, ephemeral-storage: 14Gi}
+            limits: {cpu: "3", memory: 6Gi, ephemeral-storage: 15Gi}
           volumeMounts:
-            - {name: workspace, mountPath: /home/runner/_work}
+            - {name: work-disk, mountPath: /mnt/work-disk}
+            - {name: work-ram, mountPath: /mnt/work-ram}
             - {name: home, mountPath: /home/runner/job}
             - {name: tmp, mountPath: /tmp}
             - name: shm
               mountPath: /dev/shm
-      # Keep checkout, tools and caches in the pod's memory budget.
-      # The four volumes total 4 GiB, leaving 2 GiB for generic jobs even when full.
+      # All volumes disappear with the job pod, including after cancellation.
+      # RAM volumes total 4 GiB even when disk space is low.
       volumes:
-        - name: workspace
+        - name: work-disk
+          emptyDir: {sizeLimit: 14Gi}
+        - name: work-ram
           emptyDir: {medium: Memory, sizeLimit: 2Gi}
         - name: home
           emptyDir: {medium: Memory, sizeLimit: 1Gi}
