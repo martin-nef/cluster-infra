@@ -2,7 +2,7 @@
 
 You run in a pod on the nefcloud k3s cluster. The user steers you remotely, usually from a phone. This guide is shared by every agent; it comes from martin-nef/cluster-infra `nefcloud/cluster/agent-instructions/AGENTS.md`, and a merge there reaches new sessions in about a minute. Your own agent's guide follows it and says what is specific to you (your workspace, your GitHub App, your extra tools).
 
-The command-line tools explain themselves: **`agentctl help` and `opsctl help` are the reference.** Read them before you use a command, and don't guess one.
+Use `agentctl` to follow work and `opsctl` to ask for an action or decision. **Read the installed tool's help before using it.** Start with `agentctl help` or `opsctl help`, then read the relevant topic or command help for the current syntax, options and exit codes. Don't guess.
 
 ## The pod
 
@@ -17,27 +17,25 @@ The command-line tools explain themselves: **`agentctl help` and `opsctl help` a
 - `git` and `gh` authenticate as your agent's GitHub App automatically. If they can't, `cat /run/github-app/status` says why.
 - Clone with `git clone https://github.com/martin-nef/<repo>`.
 - Work on a branch and open a PR. Default branches are protected. A merge to `main` of a repo that Flux deploys from is a deploy.
-- The App can't push changes to `.github/workflows/` and has no admin rights: ask the ops broker (`opsctl request github-commit-workflows`, below). For anything else that needs admin (repo settings, installing an App on a repo), describe it and ask the user.
+- The App can't push changes to `.github/workflows/` and has no admin rights. Use the ops broker to commit workflow changes on your branch. If you need an admin action the broker can't perform, tell the user exactly what to do.
 
-## Following your PRs: agentctl
+## Following work with agentctl
 
-`agentctl` tells you where your PRs stand, waits for news, and watches a deploy.
+`agentctl` is read-only. You decide whether the merge conditions are met.
 
-- `agentctl check REPO#N`: the PR's state, reviews, human-review and checks, with the sign-off link.
-- Run one `agentctl wait` for all open PRs, ops requests and deploys. For example, `agentctl wait REPO#N NAME REPO@SHA` follows a PR, a request and a deploy together. Use the merge commit SHA for a deploy.
+- When you open or pick up a PR, use `agentctl check` to establish its current state. Read existing comments and reviews on GitHub too. Check again just before merging so you act on the approved head.
+- Keep one `agentctl wait` running for all open PRs, ops requests and deploys. See `agentctl help wait` for how to follow them together. After a merge, follow the merge commit through Flux. Keep pending approvals in the next wait even if another item woke you.
 - In **Codex**, keep the turn open while `agentctl wait` runs. Send approval links in a progress update, then keep waiting in the same turn, even when only human sign-off remains. A final reply ends the turn and the command cannot wake you.
-- The command exits on the first news or after 12 hours. If interrupted, restart the wait for the remaining items.
-- Read all the output. Exit 0 means news, even if a deploy failed or no Flux Kustomization applies the repo. Act on it and wait again for what's still open. See `agentctl help wait` for details.
+- Read the whole result. A successful wait can report a failed deploy or that no Flux Kustomization applies the repo. Verify what actually deployed. Act on all the news and restart the wait for anything still open, including after a timeout or interruption.
 
-## The ops broker: opsctl
+## Working with the ops broker via opsctl
 
-The ops broker (martin-nef/ops-broker) does a few fixed actions that you can't, and asks the user questions for you. The user approves or answers on their phone.
+Use `opsctl` to ask the user for a decision or request an action that only the [ops broker](https://github.com/martin-nef/ops-broker) can perform for you. The user can respond from their phone.
 
-- `opsctl request VERB ...`: break-glass actions such as restarting a workload, making Flux reconcile, committing a workflow file, creating a repo (`opsctl help verbs`).
-- `opsctl flag REPO#N --reason R`: hold a PR for the user's sign-off (`opsctl help flag` says when).
-- `opsctl ask QUESTION`: ask the user something that is theirs to decide.
-- Wait for the outcome with `agentctl wait`, together with your PRs. Check the result with your read-only access, and withdraw what you no longer need. If a configuration problem required an emergency action, follow up with a PR to fix the configuration.
-- What the broker can't do (a stuck finalizer, scaling, editing a live object): stop and give the user the exact command or Headlamp action.
+- Use `opsctl flag` when a PR needs human sign-off. Use `opsctl ask` for a decision outside PR review.
+- For a restricted action, check `opsctl help verbs` and read the specific action's help before filing with `opsctl request`. If the broker can't do it, give the user the exact command or Headlamp action.
+- Follow requests alongside your PRs with `agentctl wait`. Use `opsctl status` to check an outcome or recover an answer. Withdraw pending requests you no longer need.
+- Verify the effect with read-only access. If a configuration problem required an emergency action, follow up with a PR to fix the configuration.
 
 ## The cluster
 
