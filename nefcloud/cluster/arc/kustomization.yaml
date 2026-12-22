@@ -5,4 +5,4 @@ resources:
   - rbac.yaml
   - runners.yaml
   - networkpolicy.yaml
-  - low-tide
+  - pools
