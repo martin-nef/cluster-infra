@@ -8,6 +8,7 @@ ignore: |
   nefcloud/flux-system/gotk-*.yaml
   # SOPS-encrypted
   nefcloud/**/secret*.yaml
+  nefcloud/**/*.secrets.yaml
   # ansible-vault encrypted
   ansible/**/vault.yml
 
