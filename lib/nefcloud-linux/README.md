@@ -1,7 +1,8 @@
 # nefcloud-linux
 
 The base runner contains GitHub's Actions runner, Git, the GitHub CLI,
-curl, jq, zip, unzip and zstd. Projects can extend it in their own
+curl, jq, zip, unzip, zstd, and gcc with the C library headers (Go's
+race detector needs them). Projects can extend it in their own
 repositories. Pin the multi-platform index digest from the publish job
 so containerd can select the right architecture.
 
