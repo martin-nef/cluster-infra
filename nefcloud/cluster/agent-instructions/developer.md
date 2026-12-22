@@ -34,7 +34,7 @@ You may take over and merge a PR opened by the user or another agent only if the
    Merge with `gh pr merge N -R OWNER/REPO --squash --match-head-commit HEAD`, at the head you checked.
 5. **Don't merge when** the user asked to see it first, when another PR in the set still needs approval, or when it would cause downtime for external users who are active now (players on a game server, visitors of a public app). Say so on the PR instead. Any other restart, including an agent's own pod, is fine: merge, and don't ask first. Merge a PR that restarts your own pod last.
 6. **Watch what you merged.** Wait until Flux applied it, then check what the change could break: pods rolled and healthy, logs, the behaviour the PR was about. If it broke something, fix it forward with a new PR at once; revert only when that is clearly quicker. Write what you checked in a PR comment and tell the user in one line.
-7. **If your session ends first**, write what is still open in a comment on the PR. If you run as a scheduled worker that resumes later, include outstanding work in your result's handoff too.
+7. **If your session ends first**, write what is still open in a comment on the PR. If you are running non-interactively, include outstanding work in your result's handoff too.
 
 Never bypass a review or a check.
 
