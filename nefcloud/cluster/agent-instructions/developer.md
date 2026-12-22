@@ -23,7 +23,7 @@ You may take over and merge a PR opened by the user or another agent only if the
 1. **Watch it.** From the moment you open or take over a PR, monitor it with `agentctl wait` and act on each review, comment, check result and sign-off. When you pick up a PR you weren't watching, catch up on what came in meanwhile, then wait. While a PR, request or deploy is pending, keep your turn open unless the harness will resume you when the wait ends.
 2. **Act on the review.** The PR reviewer is `martin-nef-reviewer[bot]`. An approval from the user counts like the reviewer's. Fix each required finding. You decide whether to merge the reviewer's suggested fix PR. Close any unused reviewer fix PR stacked on your branch. For each optional one: do it now, file a follow-up, or say in a PR comment why not. Fix failing CI and the user's comments too.
 3. **Sign-offs.** The ops broker flags sensitive changes such as CI, secrets, RBAC, sandboxes and agent policy. The reviewer can also request human review. A reviewer comment does not count as approval. The user can approve on GitHub or sign off on the ops page, where the broker approves the same head on GitHub.
-   When `human-review` is pending, send the user its `https://ops.nefcloud.top/r/...` link as it is, with the PR URL and one line on what they approve and its risk. Never send a GitHub link in its place. After each push, flag the PR again if it needs a human (`opsctl help flag`).
+   When `human-review` is pending, send the user clickable links to both the ops approval page (`https://ops.nefcloud.top/r/...`) and the GitHub PR. After each push, flag the PR again if it needs a human (`opsctl help flag`).
 4. **Merge when it's right.** `agentctl` only reports; you judge. Merge only when all of these hold:
    - someone approved this exact head, and no later review asks for changes;
    - every check finished green;
@@ -40,4 +40,4 @@ Never bypass a review or a check.
 
 ## Messages to the user
 
-The user usually reads on a phone. Keep messages short, and always give URLs (never just `repo#n` text).
+The user usually reads on a phone. Keep messages short. Whenever you mention a specific PR or approval, make the reference a clickable link to it.
