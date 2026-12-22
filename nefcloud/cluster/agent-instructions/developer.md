@@ -14,26 +14,30 @@ These rules apply to every agent on the nefcloud cluster. They come from martin-
 
 ## Your pull requests
 
+Before opening a PR, read `agentctl help prs`. If the PR changes an agent's sandbox (namespace, RBAC or NetworkPolicy), say so plainly in the title.
+
 See each PR you open through review, merge and deploy unless the user stops you or hands it off. GitHub auto-merge is off. Don't ask for separate permission to merge your own PRs.
 
 You may take over and merge a PR opened by the user or another agent only if the user asks you to take over or merge that PR, or explicitly approves you doing so. A review approval or ops sign-off alone doesn't transfer ownership. When you take over, comment on the PR that the user authorized the handoff and you are taking over. If you see that the user has handed your PR to another agent, stop working on it. As the new owner, follow the same rules below as for a PR you opened.
 
 1. **Watch it.** From the moment you open or take over a PR, monitor it with `agentctl wait` and act on each review, comment, check result and sign-off. When you pick up a PR you weren't watching, catch up on what came in meanwhile, then wait. While a PR, request or deploy is pending, keep your turn open unless the harness will resume you when the wait ends.
-2. **Act on the review.** The PR reviewer is `martin-nef-reviewer[bot]`. An approval from the user counts like the reviewer's. Fix each required finding. For each optional one: do it now, file a follow-up, or say in a PR comment why not. Fix failing CI and the user's comments too.
-3. **Sign-offs.** When `human-review` is pending, send the user its `https://ops.nefcloud.top/r/...` link as it is, with the PR URL and one line on what they approve and its risk. Never send a GitHub link in its place. After each push, flag the PR again if it needs a human (`opsctl help flag`).
+2. **Act on the review.** The PR reviewer is `martin-nef-reviewer[bot]`. An approval from the user counts like the reviewer's. Fix each required finding. You decide whether to merge the reviewer's suggested fix PR. Close any unused reviewer fix PR stacked on your branch. For each optional one: do it now, file a follow-up, or say in a PR comment why not. Fix failing CI and the user's comments too.
+3. **Sign-offs.** The ops broker flags sensitive changes such as CI, secrets, RBAC, sandboxes and agent policy. The reviewer can also request human review. A reviewer comment does not count as approval. The user can approve on GitHub or sign off on the ops page, where the broker approves the same head on GitHub.
+   When `human-review` is pending, send the user clickable links to both the ops approval page (`https://ops.nefcloud.top/r/...`) and the GitHub PR. After each push, flag the PR again if it needs a human (`opsctl help flag`).
 4. **Merge when it's right.** `agentctl` only reports; you judge. Merge only when all of these hold:
    - someone approved this exact head, and no later review asks for changes;
    - every check finished green;
    - for the default branch, `human-review` is green and the ops broker App set it (a stacked PR has none);
    - nothing is stacked on the branch, and a stacked PR targets an open PR of yours;
    - you have read every new comment from the user.
+   For PRs that must merge together, check every PR in the set before merging the first one. Merge in dependency order and recheck each head before merging it.
    Merge with `gh pr merge N -R OWNER/REPO --squash --match-head-commit HEAD`, at the head you checked.
-5. **Don't merge when** the user asked to see it first, when it is half of a merge-together set whose other half isn't approved, or when it would cause downtime for external users who are active now (players on a game server, visitors of a public app). Say so on the PR instead. Any other restart, including an agent's own pod, is fine: merge, and don't ask first. Merge a PR that restarts your own pod last.
+5. **Don't merge when** the user asked to see it first, when another PR in the set still needs approval, or when it would cause downtime for external users who are active now (players on a game server, visitors of a public app). Say so on the PR instead. Any other restart, including an agent's own pod, is fine: merge, and don't ask first. Merge a PR that restarts your own pod last.
 6. **Watch what you merged.** Wait until Flux applied it, then check what the change could break: pods rolled and healthy, logs, the behaviour the PR was about. If it broke something, fix it forward with a new PR at once; revert only when that is clearly quicker. Write what you checked in a PR comment and tell the user in one line.
-7. **If your session ends first**, write what is still open in a comment on the PR.
+7. **If your session ends first**, write what is still open in a comment on the PR. If you are running non-interactively, include outstanding work in your result's handoff too.
 
 Never bypass a review or a check.
 
 ## Messages to the user
 
-The user usually reads on a phone. Keep messages short, and always give URLs (never just `repo#n` text).
+The user usually reads on a phone. Keep messages short. Whenever you mention a specific PR or approval, make the reference a clickable link to it.
