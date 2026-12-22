@@ -28,12 +28,6 @@
               fi
               echo "Runner workspace: $work"
               ln -sT "$work" /home/runner/_work
-              if [ -d /etc/buildkit/tls ]; then
-                tls=/etc/buildkit/tls
-                docker buildx create --name native --driver remote --use \
-                  --driver-opt "cacert=$tls/ca.pem,cert=$tls/cert.pem,key=$tls/key.pem" \
-                  tcp://buildkit.low-tide-buildkit.svc.cluster.local:1234
-              fi
               exec /home/runner/run.sh
           env:
             - {name: HOME, value: /home/runner/job}

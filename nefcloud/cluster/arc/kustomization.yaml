@@ -6,4 +6,3 @@ resources:
   - runners.yaml
   - networkpolicy.yaml
   - low-tide
-  - buildkit
