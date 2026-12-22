@@ -28,6 +28,13 @@
               fi
               echo "Runner workspace: $work"
               ln -sT "$work" /home/runner/_work
+              # A stacked AppArmor profile can block even same-process signals.
+              # The .NET runner may then crash during GC before checkout.
+              # On affected hosts, defer collections with a 1 GiB gen0 budget
+              # (hex bytes). Low Tide's SDK launcher sets its own smaller budget.
+              if ! sh -c 'trap "" USR1; kill -USR1 "$$"' 2>/dev/null; then
+                export DOTNET_GCgen0size=40000000 DOTNET_GCGen0MaxBudget=40000000 DOTNET_GCRegionSize=4000000
+              fi
               exec /home/runner/run.sh
           env:
             - {name: HOME, value: /home/runner/job}
