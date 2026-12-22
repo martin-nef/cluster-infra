@@ -8,6 +8,7 @@ resources:
   - nefcloud-linux-arm64.yaml
   - ops-broker-linux.yaml
   - low-tide.secrets.yaml
+  - ops-broker.secrets.yaml
 patches:
   - path: template.yaml
     target:
