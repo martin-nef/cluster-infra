@@ -6,7 +6,9 @@ resources:
   - nefcloud-linux.yaml
   - nefcloud-linux-amd64.yaml
   - nefcloud-linux-arm64.yaml
-  - secrets.yaml
+  - ops-broker-linux.yaml
+  - low-tide.secrets.yaml
+  - ops-broker.secrets.yaml
 patches:
   - path: template.yaml
     target:
@@ -40,3 +42,11 @@ patches:
       - op: replace
         path: /spec/template/spec/containers/0/resources/limits/memory
         value: 10Gi
+  # The base image with gcc, for Go's race detector.
+  - target:
+      kind: AutoscalingRunnerSet
+      name: ops-broker-linux
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/image
+        value: ghcr.io/martin-nef/nefcloud-linux@sha256:dae66f9795489a17fc1e4d969860708052575d385b2c7c321334108f7eb0f97c
