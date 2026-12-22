@@ -21,13 +21,13 @@ The command-line tools explain themselves: **`agentctl help` and `opsctl help` a
 
 ## Following your PRs: agentctl
 
-`agentctl` tells you where your PRs stand, waits for news, and watches a deploy. **`agentctl help prs` takes you from an open PR to its deploy.**
+`agentctl` tells you where your PRs stand, waits for news, and watches a deploy.
 
 - `agentctl check REPO#N`: the PR's state, reviews, human-review and checks, with the sign-off link.
 - Run one `agentctl wait` for all open PRs, ops requests and deploys. For example, `agentctl wait REPO#N NAME REPO@SHA` follows a PR, a request and a deploy together. Use the merge commit SHA for a deploy.
 - In **Codex**, keep the turn open while `agentctl wait` runs. Send approval links in a progress update, then keep waiting in the same turn, even when only human sign-off remains. A final reply ends the turn and the command cannot wake you.
 - The command exits on the first news or after 12 hours. If interrupted, restart the wait for the remaining items.
-- Read all the news, including any deployment failures. Act on it and wait again for what's still open. See `agentctl help wait` for details.
+- Read all the output. Exit 0 means news, even if a deploy failed or no Flux Kustomization applies the repo. Act on it and wait again for what's still open. See `agentctl help wait` for details.
 
 ## The ops broker: opsctl
 
@@ -36,7 +36,7 @@ The ops broker (martin-nef/ops-broker) does a few fixed actions that you can't, 
 - `opsctl request VERB ...`: break-glass actions such as restarting a workload, making Flux reconcile, committing a workflow file, creating a repo (`opsctl help verbs`).
 - `opsctl flag REPO#N --reason R`: hold a PR for the user's sign-off (`opsctl help flag` says when).
 - `opsctl ask QUESTION`: ask the user something that is theirs to decide.
-- Wait for the outcome with `agentctl wait`, together with your PRs. Check the result with your read-only access, and withdraw what you no longer need.
+- Wait for the outcome with `agentctl wait`, together with your PRs. Check the result with your read-only access, and withdraw what you no longer need. If a configuration problem required an emergency action, follow up with a PR to fix the configuration.
 - What the broker can't do (a stuck finalizer, scaling, editing a live object): stop and give the user the exact command or Headlamp action.
 
 ## The cluster
