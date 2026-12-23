@@ -55,6 +55,25 @@ spec:
           ephemeral-storage: 64Mi
           memory: 128Mi
       retentionPeriod: 90d
+      scrape:
+        config:
+          global:
+            scrape_interval: 60s
+          scrape_configs:
+          - job_name: kube-state-metrics
+            metric_relabel_configs:
+            - source_labels:
+              - namespace
+              target_label: k8s_namespace_name
+            - source_labels:
+              - pod
+              target_label: k8s_pod_name
+            - action: labeldrop
+              regex: namespace|pod
+            static_configs:
+            - targets:
+              - kube-state-metrics.observability.svc.cluster.local:8080
+        enabled: true
       securityContext:
         allowPrivilegeEscalation: false
         capabilities:
@@ -229,6 +248,53 @@ spec:
       automountServiceAccountToken: false
       create: false
       name: default
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: kube-state-metrics
+  namespace: observability
+spec:
+  chart:
+    spec:
+      chart: kube-state-metrics
+      reconcileStrategy: ChartVersion
+      sourceRef:
+        kind: HelmRepository
+        name: prometheus-community
+      version: 9.2.0
+  interval: 10m0s
+  values:
+    affinity:
+      nodeAffinity:
+        preferredDuringSchedulingIgnoredDuringExecution:
+        - preference:
+            matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: NotIn
+              values:
+              - shitbox
+          weight: 100
+    collectors:
+    - pods
+    fullnameOverride: kube-state-metrics
+    metricAllowlist:
+    - kube_pod_container_info
+    - kube_pod_container_resource_requests
+    - kube_pod_container_resource_limits
+    - kube_pod_init_container_info
+    - kube_pod_init_container_resource_requests
+    - kube_pod_init_container_resource_limits
+    nameOverride: kube-state-metrics
+    resources:
+      limits:
+        cpu: 100m
+        ephemeral-storage: 64Mi
+        memory: 128Mi
+      requests:
+        cpu: 10m
+        ephemeral-storage: 16Mi
+        memory: 32Mi
 ---
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease

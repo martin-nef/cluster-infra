@@ -61,19 +61,19 @@
         "type": "custom",
         "query": "5,10,20,50",
         "current": {
-          "text": "10",
-          "value": "10"
+          "text": "5",
+          "value": "5"
         },
         "options": [
           {
             "text": "5",
             "value": "5",
-            "selected": false
+            "selected": true
           },
           {
             "text": "10",
             "value": "10",
-            "selected": true
+            "selected": false
           },
           {
             "text": "20",
@@ -94,13 +94,13 @@
       "id": 1,
       "type": "timeseries",
       "title": "Memory (working set)",
-      "description": "What counts against the pod's memory limit.",
+      "description": "What counts against the pod's memory limit. Solid: usage. Long dashes: request. Dots: limit (none if a container has no limit).",
       "datasource": {
         "type": "prometheus",
         "uid": "victoria-metrics"
       },
       "gridPos": {
-        "h": 11,
+        "h": 14,
         "w": 24,
         "x": 0,
         "y": 0
@@ -115,6 +115,26 @@
           "range": true,
           "expr": "topk_max($top, sum by (k8s_namespace_name, k8s_pod_name) (k8s_pod_memory_working_set_bytes{k8s_namespace_name=~\"$namespace\",k8s_pod_name=~\"$pod\"}))",
           "legendFormat": "{{k8s_namespace_name}}/{{k8s_pod_name}}"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoria-metrics"
+          },
+          "range": true,
+          "expr": "(sum by (k8s_namespace_name, k8s_pod_name) (kube_pod_container_resource_requests{resource=\"memory\",k8s_namespace_name=~\"$namespace\",k8s_pod_name=~\"$pod\"} or (kube_pod_init_container_resource_requests{resource=\"memory\",k8s_namespace_name=~\"$namespace\",k8s_pod_name=~\"$pod\"} and on(k8s_namespace_name, k8s_pod_name, container) kube_pod_init_container_info{restart_policy=\"Always\"}))) and on(k8s_namespace_name, k8s_pod_name) topk_max($top, sum by (k8s_namespace_name, k8s_pod_name) (k8s_pod_memory_working_set_bytes{k8s_namespace_name=~\"$namespace\",k8s_pod_name=~\"$pod\"}))",
+          "legendFormat": "{{k8s_namespace_name}}/{{k8s_pod_name}} request"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoria-metrics"
+          },
+          "range": true,
+          "expr": "(sum by (k8s_namespace_name, k8s_pod_name) (kube_pod_container_resource_limits{resource=\"memory\",k8s_namespace_name=~\"$namespace\",k8s_pod_name=~\"$pod\"} or (kube_pod_init_container_resource_limits{resource=\"memory\",k8s_namespace_name=~\"$namespace\",k8s_pod_name=~\"$pod\"} and on(k8s_namespace_name, k8s_pod_name, container) kube_pod_init_container_info{restart_policy=\"Always\"})) unless on(k8s_namespace_name, k8s_pod_name) (kube_pod_container_info{k8s_namespace_name=~\"$namespace\",k8s_pod_name=~\"$pod\"} unless on(k8s_namespace_name, k8s_pod_name, container) kube_pod_container_resource_limits{resource=\"memory\"}) unless on(k8s_namespace_name, k8s_pod_name) ((kube_pod_init_container_info{restart_policy=\"Always\"}) unless on(k8s_namespace_name, k8s_pod_name, container) kube_pod_init_container_resource_limits{resource=\"memory\"})) and on(k8s_namespace_name, k8s_pod_name) topk_max($top, sum by (k8s_namespace_name, k8s_pod_name) (k8s_pod_memory_working_set_bytes{k8s_namespace_name=~\"$namespace\",k8s_pod_name=~\"$pod\"}))",
+          "legendFormat": "{{k8s_namespace_name}}/{{k8s_pod_name}} limit"
         }
       ],
       "fieldConfig": {
@@ -128,7 +148,52 @@
             "spanNulls": 180000
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".* request$"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    10,
+                    10
+                  ]
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".* limit$"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    2,
+                    6
+                  ]
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
@@ -149,16 +214,16 @@
       "id": 2,
       "type": "timeseries",
       "title": "CPU (cores)",
-      "description": "Cores in use, sampled once a minute.",
+      "description": "Cores in use, sampled once a minute. Solid: usage. Long dashes: request. Dots: limit (none if a container has no limit).",
       "datasource": {
         "type": "prometheus",
         "uid": "victoria-metrics"
       },
       "gridPos": {
-        "h": 11,
+        "h": 14,
         "w": 24,
         "x": 0,
-        "y": 11
+        "y": 14
       },
       "targets": [
         {
@@ -170,6 +235,26 @@
           "range": true,
           "expr": "topk_max($top, sum by (k8s_namespace_name, k8s_pod_name) (k8s_pod_cpu_usage{k8s_namespace_name=~\"$namespace\",k8s_pod_name=~\"$pod\"}))",
           "legendFormat": "{{k8s_namespace_name}}/{{k8s_pod_name}}"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoria-metrics"
+          },
+          "range": true,
+          "expr": "(sum by (k8s_namespace_name, k8s_pod_name) (kube_pod_container_resource_requests{resource=\"cpu\",k8s_namespace_name=~\"$namespace\",k8s_pod_name=~\"$pod\"} or (kube_pod_init_container_resource_requests{resource=\"cpu\",k8s_namespace_name=~\"$namespace\",k8s_pod_name=~\"$pod\"} and on(k8s_namespace_name, k8s_pod_name, container) kube_pod_init_container_info{restart_policy=\"Always\"}))) and on(k8s_namespace_name, k8s_pod_name) topk_max($top, sum by (k8s_namespace_name, k8s_pod_name) (k8s_pod_cpu_usage{k8s_namespace_name=~\"$namespace\",k8s_pod_name=~\"$pod\"}))",
+          "legendFormat": "{{k8s_namespace_name}}/{{k8s_pod_name}} request"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoria-metrics"
+          },
+          "range": true,
+          "expr": "(sum by (k8s_namespace_name, k8s_pod_name) (kube_pod_container_resource_limits{resource=\"cpu\",k8s_namespace_name=~\"$namespace\",k8s_pod_name=~\"$pod\"} or (kube_pod_init_container_resource_limits{resource=\"cpu\",k8s_namespace_name=~\"$namespace\",k8s_pod_name=~\"$pod\"} and on(k8s_namespace_name, k8s_pod_name, container) kube_pod_init_container_info{restart_policy=\"Always\"})) unless on(k8s_namespace_name, k8s_pod_name) (kube_pod_container_info{k8s_namespace_name=~\"$namespace\",k8s_pod_name=~\"$pod\"} unless on(k8s_namespace_name, k8s_pod_name, container) kube_pod_container_resource_limits{resource=\"cpu\"}) unless on(k8s_namespace_name, k8s_pod_name) ((kube_pod_init_container_info{restart_policy=\"Always\"}) unless on(k8s_namespace_name, k8s_pod_name, container) kube_pod_init_container_resource_limits{resource=\"cpu\"})) and on(k8s_namespace_name, k8s_pod_name) topk_max($top, sum by (k8s_namespace_name, k8s_pod_name) (k8s_pod_cpu_usage{k8s_namespace_name=~\"$namespace\",k8s_pod_name=~\"$pod\"}))",
+          "legendFormat": "{{k8s_namespace_name}}/{{k8s_pod_name}} limit"
         }
       ],
       "fieldConfig": {
@@ -183,7 +268,52 @@
             "spanNulls": 180000
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".* request$"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    10,
+                    10
+                  ]
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".* limit$"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    2,
+                    6
+                  ]
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
@@ -204,16 +334,16 @@
       "id": 3,
       "type": "timeseries",
       "title": "Disk (ephemeral storage)",
-      "description": "Container writable layers, logs and emptyDir. PersistentVolumes are not included.",
+      "description": "Container writable layers, logs and emptyDir. PersistentVolumes are not included. Solid: usage. Long dashes: request. Dots: limit (none if a container has no limit).",
       "datasource": {
         "type": "prometheus",
         "uid": "victoria-metrics"
       },
       "gridPos": {
-        "h": 11,
+        "h": 14,
         "w": 24,
         "x": 0,
-        "y": 22
+        "y": 28
       },
       "targets": [
         {
@@ -225,6 +355,26 @@
           "range": true,
           "expr": "topk_max($top, sum by (k8s_namespace_name, k8s_pod_name) (k8s_pod_filesystem_usage_bytes{k8s_namespace_name=~\"$namespace\",k8s_pod_name=~\"$pod\"}))",
           "legendFormat": "{{k8s_namespace_name}}/{{k8s_pod_name}}"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoria-metrics"
+          },
+          "range": true,
+          "expr": "(sum by (k8s_namespace_name, k8s_pod_name) (kube_pod_container_resource_requests{resource=\"ephemeral_storage\",k8s_namespace_name=~\"$namespace\",k8s_pod_name=~\"$pod\"} or (kube_pod_init_container_resource_requests{resource=\"ephemeral_storage\",k8s_namespace_name=~\"$namespace\",k8s_pod_name=~\"$pod\"} and on(k8s_namespace_name, k8s_pod_name, container) kube_pod_init_container_info{restart_policy=\"Always\"}))) and on(k8s_namespace_name, k8s_pod_name) topk_max($top, sum by (k8s_namespace_name, k8s_pod_name) (k8s_pod_filesystem_usage_bytes{k8s_namespace_name=~\"$namespace\",k8s_pod_name=~\"$pod\"}))",
+          "legendFormat": "{{k8s_namespace_name}}/{{k8s_pod_name}} request"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoria-metrics"
+          },
+          "range": true,
+          "expr": "(sum by (k8s_namespace_name, k8s_pod_name) (kube_pod_container_resource_limits{resource=\"ephemeral_storage\",k8s_namespace_name=~\"$namespace\",k8s_pod_name=~\"$pod\"} or (kube_pod_init_container_resource_limits{resource=\"ephemeral_storage\",k8s_namespace_name=~\"$namespace\",k8s_pod_name=~\"$pod\"} and on(k8s_namespace_name, k8s_pod_name, container) kube_pod_init_container_info{restart_policy=\"Always\"})) unless on(k8s_namespace_name, k8s_pod_name) (kube_pod_container_info{k8s_namespace_name=~\"$namespace\",k8s_pod_name=~\"$pod\"} unless on(k8s_namespace_name, k8s_pod_name, container) kube_pod_container_resource_limits{resource=\"ephemeral_storage\"}) unless on(k8s_namespace_name, k8s_pod_name) ((kube_pod_init_container_info{restart_policy=\"Always\"}) unless on(k8s_namespace_name, k8s_pod_name, container) kube_pod_init_container_resource_limits{resource=\"ephemeral_storage\"})) and on(k8s_namespace_name, k8s_pod_name) topk_max($top, sum by (k8s_namespace_name, k8s_pod_name) (k8s_pod_filesystem_usage_bytes{k8s_namespace_name=~\"$namespace\",k8s_pod_name=~\"$pod\"}))",
+          "legendFormat": "{{k8s_namespace_name}}/{{k8s_pod_name}} limit"
         }
       ],
       "fieldConfig": {
@@ -238,7 +388,52 @@
             "spanNulls": 180000
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".* request$"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    10,
+                    10
+                  ]
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".* limit$"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    2,
+                    6
+                  ]
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {

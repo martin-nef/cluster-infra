@@ -1,0 +1,33 @@
+# Each pod's requests and limits, for the Pod usage dashboard (README.md, "Pod
+# usage"). Pods only, so its ClusterRole is list and watch on pods; VictoriaMetrics
+# scrapes it (values-victoria-metrics.yaml).
+nameOverride: kube-state-metrics
+fullnameOverride: kube-state-metrics
+collectors:
+  - pods
+metricAllowlist:
+  - kube_pod_container_info
+  - kube_pod_container_resource_requests
+  - kube_pod_container_resource_limits
+  - kube_pod_init_container_info
+  - kube_pod_init_container_resource_requests
+  - kube_pod_init_container_resource_limits
+resources:
+  requests:
+    cpu: 10m
+    memory: 32Mi
+    ephemeral-storage: 16Mi
+  limits:
+    cpu: 100m
+    memory: 128Mi
+    ephemeral-storage: 64Mi
+# Keep it off shitbox and its game servers when it can.
+affinity:
+  nodeAffinity:
+    preferredDuringSchedulingIgnoredDuringExecution:
+      - weight: 100
+        preference:
+          matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: NotIn
+              values: [shitbox]
