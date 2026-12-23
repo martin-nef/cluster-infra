@@ -32,6 +32,7 @@ spec:
             weight: 100
       extraArgs:
         opentelemetry.usePrometheusNaming: true
+        promscrape.configCheckInterval: 1m
         selfScrapeInterval: 30s
       fullnameOverride: victoria-metrics
       mode: deployment
