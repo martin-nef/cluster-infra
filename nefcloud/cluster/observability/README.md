@@ -26,7 +26,11 @@ flowchart LR
     vm["victoria-metrics<br/>:8428"]
     pvc[("PVC 5Gi<br/>local-path")]
     graf["Grafana<br/>:3000"]
+    stats["kubelet-stats<br/>one per app node"]
   end
+  kubelet["node kubelet<br/>:10250"]
+  stats -- "read /stats/summary" --> kubelet
+  stats -- "OTLP/HTTP push" --> col
   agents -- "OTLP/HTTP push" --> col
   app -- "OTLP/HTTP push" --> col
   agents -- "PromQL" --> auth
@@ -42,12 +46,12 @@ flowchart LR
 3. VictoriaMetrics stores each series on its volume for 90 days. It renames OTel metrics to Prometheus names: `claude_code.token.usage` (unit `tokens`) becomes `claude_code_token_usage_tokens_total`.
 4. You read the data with PromQL (Prometheus Query Language). Agents and apps send queries to vmauth: `http://vmauth.observability.svc.cluster.local:8427`. vmauth passes only the query paths on to VictoriaMetrics, so a query client cannot write or delete data. Grafana reads VictoriaMetrics directly (see *Grafana*).
 
-Everything except the namespace, its NetworkPolicies, one ClusterRole and the dashboards is an upstream Helm chart, pinned in `helm`, with its values in `values-<release>.yaml`.
+Everything except the namespace, its NetworkPolicies, the PVC, the ClusterRoles and their binding, and the dashboards is an upstream Helm chart, pinned in `helm`, with its values in `values-<release>.yaml`.
 
 | Part | File | What it is |
 |---|---|---|
 | Namespace | `namespace.yaml` | PodSecurity `restricted`. |
-| NetworkPolicies | `networkpolicy.yaml` | Default deny. Allows DNS, pods in any namespace to the collector on 4318 and to vmauth on 8427, the collector, vmauth and Grafana to VictoriaMetrics on 8428, Traefik to Grafana on 3000, Grafana to the apiserver on 6443 and to vmauth on 8427, and vmauth and the log shipper to VictoriaLogs on 9428. Nothing else. |
+| NetworkPolicies | `networkpolicy.yaml` | Default deny. Allows DNS, pods in any namespace to the collector on 4318 and to vmauth on 8427, the collector, vmauth and Grafana to VictoriaMetrics on 8428, Traefik to Grafana on 3000, Grafana to the apiserver on 6443 and to vmauth on 8427, vmauth and the log shipper to VictoriaLogs on 9428, and kubelet-stats to kubelets (tailnet range, port 10250) and to the collector. Nothing else. |
 | VictoriaMetrics | `values-victoria-metrics.yaml` | Chart `victoria-metrics-single` 0.53.0 (v1.158.0). One replica, a Deployment (`Recreate`) on the PVC in `pvc.yaml`, which keeps the data from before the chart. 50m/128Mi requests, 500m/512Mi limits. Also scrapes its own metrics every 30 s. |
 | OTel collector | `values-otel-collector.yaml` | Chart `opentelemetry-collector` 0.184.3, core distribution 0.166.0, metrics pipeline only. 20m/64Mi requests, 200m/256Mi limits. |
 | vmauth | `values-vmauth.yaml` | Chart `victoria-metrics-auth` 0.48.0 (v1.158.0), VictoriaMetrics' proxy. Passes the read-only query paths only, PromQL and LogsQL. 10m/32Mi requests, 200m/128Mi limits. |
