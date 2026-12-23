@@ -44,10 +44,14 @@ patches:
         value: ghcr.io/martin-nef/low-tide-linux@sha256:9371f8b220f654513e6faf5e126129f81b87cf1327365c0b6506de1657a84559
       - op: replace
         path: /spec/template/spec/containers/0/resources/requests/memory
-        value: 6Gi
+        value: 3Gi
       - op: replace
         path: /spec/template/spec/containers/0/resources/limits/memory
-        value: 10Gi
+        value: 8Gi
+      # Builds and browser tests are CPU-bound and sat at the template's 3.
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/limits/cpu
+        value: "6"
   # The base image with gcc, for Go's race detector.
   - target:
       kind: AutoscalingRunnerSet

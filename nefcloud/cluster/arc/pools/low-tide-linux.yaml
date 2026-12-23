@@ -11,4 +11,4 @@ spec:
   githubConfigSecret: low-tide-github
   runnerScaleSetName: low-tide-linux
   minRunners: 0
-  maxRunners: 2
+  maxRunners: 4
