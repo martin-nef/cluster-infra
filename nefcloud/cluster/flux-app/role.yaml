@@ -31,7 +31,7 @@ rules:
   - apiGroups: [traefik.io]
     resources: [ingressroutes, ingressroutetcps, ingressrouteudps, middlewares, middlewaretcps]
     verbs: *all
-  # KEDA only acts in the namespaces nefcloud/cluster/keda/values.yaml lists.
+  # Autoscaling on a queue (nefcloud/cluster/keda).
   - apiGroups: [keda.sh]
     resources: [scaledobjects]
     verbs: *all

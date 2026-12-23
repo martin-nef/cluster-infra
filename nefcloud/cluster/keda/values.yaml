@@ -1,13 +1,11 @@
 # KEDA: scales a Deployment on an outside number, here a queue backlog (README.md).
 
-# Only these namespaces' ScaledObjects are acted on, and only there may KEDA
-# scale anything.
-watchNamespace: pr-reviewer
+# Every namespace is watched, so an app needs only its own ScaledObject.
 
-# Without these the operator may `get` every resource in a watched namespace
-# and read every Secret in the cluster.
+# The RBAC is rbac.yaml, not the chart's.
 rbac:
-  enabledCustomScaledRefKinds: false
+  create: false
+# And the operator reads no Secrets.
 permissions:
   operator:
     restrict: {secret: true}
