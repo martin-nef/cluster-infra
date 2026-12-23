@@ -10,6 +10,7 @@ resources:
   - claude-remote-build-arm64.yaml
   - codex-remote-build-amd64.yaml
   - codex-remote-build-arm64.yaml
+  - github.secrets.yaml
 patches:
   - path: template.yaml
     target:
