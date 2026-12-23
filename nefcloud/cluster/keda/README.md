@@ -35,4 +35,4 @@ If the app has a ResourceQuota, it must have room for `maxReplicaCount`.
 
 **Check it:** `kubectl get scaledobject,hpa -n <app>`; `kubectl logs -n keda deploy/keda-operator`.
 
-**Upgrade the chart:** change the version in `helm`, then compare `rbac.yaml` with the RBAC that `helm template keda kedacore/keda -n keda -f values.yaml --set rbac.create=true --set rbac.enabledCustomScaledRefKinds=false` renders. Keep Jobs read-only.
+**Upgrade the chart:** change the version in `helm`, then run `helm repo update`, then compare `rbac.yaml` with the RBAC that `helm template keda kedacore/keda --version <new version> -n keda -f values.yaml --set rbac.create=true --set rbac.enabledCustomScaledRefKinds=false` renders. Keep Jobs read-only.
