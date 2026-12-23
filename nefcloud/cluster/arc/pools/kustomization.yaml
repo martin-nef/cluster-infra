@@ -2,6 +2,7 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: actions-runners
 resources:
+  - event-bus-linux.yaml
   - low-tide-linux.yaml
   - nefcloud-linux.yaml
   - nefcloud-linux-amd64.yaml
@@ -55,6 +56,13 @@ patches:
   - target:
       kind: AutoscalingRunnerSet
       name: pr-reviewer-linux
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/image
+        value: ghcr.io/martin-nef/nefcloud-linux@sha256:dae66f9795489a17fc1e4d969860708052575d385b2c7c321334108f7eb0f97c
+  - target:
+      kind: AutoscalingRunnerSet
+      name: event-bus-linux
     patch: |-
       - op: replace
         path: /spec/template/spec/containers/0/image

@@ -1,0 +1,14 @@
+apiVersion: actions.github.com/v1alpha1
+kind: AutoscalingRunnerSet
+metadata:
+  name: event-bus-linux
+  labels:
+    app.kubernetes.io/version: "0.15.1"
+    actions.github.com/scale-set-name: event-bus-linux
+    actions.github.com/scale-set-namespace: actions-runners
+spec:
+  githubConfigUrl: https://github.com/martin-nef/event-bus
+  githubConfigSecret: event-bus-github
+  runnerScaleSetName: event-bus-linux
+  minRunners: 0
+  maxRunners: 1
