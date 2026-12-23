@@ -1,0 +1,27 @@
+# KEDA: scales a Deployment on an outside number, here a queue backlog (README.md).
+
+# Only these namespaces' ScaledObjects are acted on, and only there may KEDA
+# scale anything.
+watchNamespace: pr-reviewer
+
+# Without these the operator may `get` every resource in a watched namespace
+# and read every Secret in the cluster.
+rbac:
+  enabledCustomScaledRefKinds: false
+permissions:
+  operator:
+    restrict: {secret: true}
+  metricServer:
+    restrict: {secret: true}
+
+# Only validates ScaledObjects; not worth a cluster-wide admission webhook.
+webhooks:
+  enabled: false
+
+resources:
+  operator:
+    requests: {cpu: 20m, memory: 64Mi}
+    limits: {cpu: 500m, memory: 256Mi}
+  metricServer:
+    requests: {cpu: 20m, memory: 64Mi}
+    limits: {cpu: 500m, memory: 256Mi}
