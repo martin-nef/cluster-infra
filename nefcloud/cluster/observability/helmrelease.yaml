@@ -68,8 +68,11 @@ spec:
             - source_labels:
               - pod
               target_label: k8s_pod_name
+            - source_labels:
+              - persistentvolumeclaim
+              target_label: k8s_persistentvolumeclaim_name
             - action: labeldrop
-              regex: namespace|pod
+              regex: namespace|pod|persistentvolumeclaim
             static_configs:
             - targets:
               - kube-state-metrics.observability.svc.cluster.local:8080
@@ -277,8 +280,10 @@ spec:
           weight: 100
     collectors:
     - pods
+    - persistentvolumeclaims
     fullnameOverride: kube-state-metrics
     metricAllowlist:
+    - kube_persistentvolumeclaim_resource_requests_storage_bytes
     - kube_pod_container_info
     - kube_pod_container_resource_requests
     - kube_pod_container_resource_limits
