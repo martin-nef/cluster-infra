@@ -12,6 +12,7 @@ resources:
   - low-tide.secrets.yaml
   - ops-broker.secrets.yaml
   - pr-reviewer.secrets.yaml
+  - event-bus.secrets.yaml
 patches:
   - path: template.yaml
     target:
