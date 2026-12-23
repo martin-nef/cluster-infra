@@ -2,7 +2,12 @@
 
 **Why:** a plain HorizontalPodAutoscaler only knows CPU and memory. Some work, like pr-reviewer's, mostly waits on a model, so its queue is the only useful signal. [KEDA](https://keda.sh/docs/) reads that number and runs an HPA from it.
 
-**How:** the Helm chart, with `values.yaml`. KEDA acts only in the namespaces in `watchNamespace`, can scale only Deployments and StatefulSets, and reads no app's Secrets.
+**How:** the Helm chart, with `values.yaml`. KEDA acts on ScaledObjects only in the namespaces in `watchNamespace`, can scale only Deployments and StatefulSets, and has no RBAC right to read an app's Secrets.
+
+**What its operator may do (RBAC, the cluster's permission rules):**
+
+- In the watched namespaces and in `keda`: scale Deployments and StatefulSets, manage HorizontalPodAutoscalers, create and delete Jobs (for `ScaledJob`, which `flux-app` does not let apps create), and read pods, Services and ConfigMaps. A Job can mount the namespace's Secrets, so a compromised operator can get at them that way.
+- Cluster-wide: update any `APIService` and `ValidatingWebhookConfiguration` (the chart grants this so that KEDA can put its own certificate in them).
 
 **Use it from an app:**
 
