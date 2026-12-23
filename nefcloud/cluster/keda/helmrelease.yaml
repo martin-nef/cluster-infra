@@ -24,7 +24,7 @@ spec:
         restrict:
           secret: true
     rbac:
-      enabledCustomScaledRefKinds: false
+      create: false
     resources:
       metricServer:
         limits:
@@ -40,6 +40,5 @@ spec:
         requests:
           cpu: 20m
           memory: 64Mi
-    watchNamespace: pr-reviewer
     webhooks:
       enabled: false

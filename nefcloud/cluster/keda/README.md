@@ -2,17 +2,17 @@
 
 **Why:** a plain HorizontalPodAutoscaler only knows CPU and memory. Some work, like pr-reviewer's, mostly waits on a model, so its queue is the only useful signal. [KEDA](https://keda.sh/docs/) reads that number and runs an HPA from it.
 
-**How:** the Helm chart, with `values.yaml`. KEDA acts on ScaledObjects only in the namespaces in `watchNamespace`, can scale only Deployments and StatefulSets, and has no RBAC right to read an app's Secrets.
+**How:** the Helm chart with `values.yaml`, and our own RBAC in `rbac.yaml`. KEDA watches every namespace.
 
-**What its operator may do (RBAC, the cluster's permission rules):**
+**What its operator may do (RBAC, the cluster's permission rules), in every namespace:**
 
-- In the watched namespaces and in `keda`: scale Deployments and StatefulSets, manage HorizontalPodAutoscalers, create and delete Jobs (for `ScaledJob`, which `flux-app` does not let apps create), and read pods, Services and ConfigMaps. A Job can mount the namespace's Secrets, so a compromised operator can get at them that way.
-- Cluster-wide: update any `APIService` and `ValidatingWebhookConfiguration` (the chart grants this so that KEDA can put its own certificate in them).
+- Scale Deployments and StatefulSets, manage HorizontalPodAutoscalers, and read pods, Services, ConfigMaps and Jobs.
+- Not read Secrets outside its own namespace, `keda` (where it keeps its certificate), and not create or delete Jobs. So `ScaledJob` doesn't work.
+- Update any `APIService` and `ValidatingWebhookConfiguration` (so that KEDA can put its own certificate in them).
 
-**Use it from an app:**
+An app's `ScaledObject` can only scale that app's own workloads, but it names a URL that KEDA fetches.
 
-1. Add the namespace to `watchNamespace` (a comma-separated list) in `values.yaml`. After that change is on `main`, the Flux Helm workflow opens a PR (branch `flux-helm-sync`) that updates `helmrelease.yaml`. KEDA watches the namespace only after that PR is merged.
-2. Add a `ScaledObject` to the app's `deploy/`, and leave `replicas` out of the Deployment. For an event-bus subscription:
+**Use it from an app:** add a `ScaledObject` to the app's `deploy/`, and leave `replicas` out of the Deployment. Nothing changes in cluster-infra. For an event-bus subscription:
 
 ```yaml
 apiVersion: keda.sh/v1alpha1
@@ -31,6 +31,8 @@ spec:
         targetValue: "1"
 ```
 
-The app's quota must have room for `maxReplicaCount`.
+If the app has a ResourceQuota, it must have room for `maxReplicaCount`.
 
 **Check it:** `kubectl get scaledobject,hpa -n <app>`; `kubectl logs -n keda deploy/keda-operator`.
+
+**Upgrade the chart:** change the version in `helm`, then run `helm repo update`, then compare `rbac.yaml` with the RBAC that `helm template keda kedacore/keda --version <new version> -n keda -f values.yaml --set rbac.create=true --set rbac.enabledCustomScaledRefKinds=false` renders. Keep Jobs read-only.
