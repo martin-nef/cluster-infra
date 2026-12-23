@@ -1,6 +1,6 @@
 ## Waiting in Claude Code
 
-Run `agentctl wait` with Bash in the background (`run_in_background: true`). You can continue other work or end your turn while the waiter runs. Its completion wakes the session. Read the output and act on it, then start another background wait for any remaining items. If Bash times out, restart the wait. Never end your turn with pending items and no waiter running.
+Run `agentctl wait` with Bash in the background (`run_in_background: true`) and `timeout: 45000000`, so it isn't stopped before `agentctl`'s own 12-hour limit. If the Bash tool says its max is lower, pass that max. You can continue other work or end your turn while the waiter runs. Its completion wakes the session. Read the output and act on it, then start another background wait for any remaining items. If Bash times out, restart the wait. Never end your turn with pending items and no waiter running.
 
 ## Session cleanup
 
