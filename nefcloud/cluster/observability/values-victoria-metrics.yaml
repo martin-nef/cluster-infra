@@ -19,6 +19,9 @@ server:
     opentelemetry.usePrometheusNaming: true
     # Its own metrics (disk, ingestion, dropped rows), for the alerts later.
     selfScrapeInterval: 30s
+    # A change to the scrape config below only updates a ConfigMap; without
+    # this, VictoriaMetrics reads it at startup only.
+    promscrape.configCheckInterval: 1m
   # Itself (above) and kube-state-metrics. The labels are renamed to the ones
   # kubelet-stats uses, so usage, requests and limits join.
   scrape:
