@@ -1,0 +1,33 @@
+# As ../rbac.yaml, for the controller that watches this namespace.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: arc-builds-manager
+  namespace: image-builds
+rules:
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [create, delete, get]
+  - apiGroups: [""]
+    resources: [pods/status]
+    verbs: [get]
+  - apiGroups: [""]
+    resources: [secrets, serviceaccounts]
+    verbs: [create, delete, get, list, patch, update]
+  - apiGroups: [rbac.authorization.k8s.io]
+    resources: [roles, rolebindings]
+    verbs: [create, delete, get, patch, update]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: arc-builds-manager
+  namespace: image-builds
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: arc-builds-manager
+subjects:
+  - kind: ServiceAccount
+    name: arc-builds-controller
+    namespace: arc-builds-system
