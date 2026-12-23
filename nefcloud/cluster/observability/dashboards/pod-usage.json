@@ -449,6 +449,94 @@
           "sort": "desc"
         }
       }
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Persistent volumes",
+      "description": "Size of each volume's files, measured every 15 minutes. Solid: used. Dashes: the size the claim asks for, which local-path does not enforce. The Pod filter does not apply.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoria-metrics"
+      },
+      "gridPos": {
+        "h": 14,
+        "w": 24,
+        "x": 0,
+        "y": 42
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoria-metrics"
+          },
+          "range": true,
+          "expr": "topk_max($top, sum by (k8s_namespace_name, k8s_persistentvolumeclaim_name) (last_over_time(local_volume_used_bytes{k8s_namespace_name=~\"$namespace\"}[20m])))",
+          "legendFormat": "{{k8s_namespace_name}}/{{k8s_persistentvolumeclaim_name}}"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoria-metrics"
+          },
+          "range": true,
+          "expr": "sum by (k8s_namespace_name, k8s_persistentvolumeclaim_name) (kube_persistentvolumeclaim_resource_requests_storage_bytes{k8s_namespace_name=~\"$namespace\"}) and on(k8s_namespace_name, k8s_persistentvolumeclaim_name) topk_max($top, sum by (k8s_namespace_name, k8s_persistentvolumeclaim_name) (last_over_time(local_volume_used_bytes{k8s_namespace_name=~\"$namespace\"}[20m])))",
+          "legendFormat": "{{k8s_namespace_name}}/{{k8s_persistentvolumeclaim_name}} requested"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "min": 0,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": 1200000
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".* requested$"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    10,
+                    10
+                  ]
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
     }
   ]
 }

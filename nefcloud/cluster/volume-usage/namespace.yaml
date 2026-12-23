@@ -1,0 +1,10 @@
+# privileged: measuring the volumes needs the node's local-path directory
+# (hostPath, read-only), which baseline and restricted forbid. Nothing else runs
+# here (README.md).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: volume-usage
+  labels:
+    pod-security.kubernetes.io/enforce: privileged
+    pod-security.kubernetes.io/enforce-version: latest

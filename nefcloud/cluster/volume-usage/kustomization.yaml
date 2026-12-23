@@ -1,0 +1,12 @@
+# Persistent volume sizes, for the Pod usage dashboard (README.md).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - networkpolicy.yaml
+  - daemonset.yaml
+# Hashed name: a script change restarts the pods.
+configMapGenerator:
+  - name: volume-usage
+    namespace: volume-usage
+    files: [volume-usage.sh]
