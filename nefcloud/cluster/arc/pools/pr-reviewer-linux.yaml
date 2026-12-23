@@ -1,0 +1,14 @@
+apiVersion: actions.github.com/v1alpha1
+kind: AutoscalingRunnerSet
+metadata:
+  name: pr-reviewer-linux
+  labels:
+    app.kubernetes.io/version: "0.15.1"
+    actions.github.com/scale-set-name: pr-reviewer-linux
+    actions.github.com/scale-set-namespace: actions-runners
+spec:
+  githubConfigUrl: https://github.com/martin-nef/pr-reviewer
+  githubConfigSecret: pr-reviewer-github
+  runnerScaleSetName: pr-reviewer-linux
+  minRunners: 0
+  maxRunners: 1
