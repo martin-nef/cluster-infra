@@ -49,7 +49,19 @@
       containers:
         - name: runner
           image: ghcr.io/martin-nef/nefcloud-linux@sha256:dae66f9795489a17fc1e4d969860708052575d385b2c7c321334108f7eb0f97c
-          command: [/home/runner/run.sh]
+          command: [/bin/bash, -ec]
+          args:
+            # As ../pools/template.yaml: don't take a job that could leave the
+            # node under 20% free (the job and BuildKit can write 16 GiB).
+            - |
+              until df -Pk /home/runner/_work | awk 'NR==2 && $4 - 16*1024*1024 >= $2/5 {ok=1} END {exit !ok}'; do
+                if (( SECONDS >= 120 )); then
+                  echo "Cannot confirm 20% free after 16 GiB of job data. Exiting before registration." >&2
+                  exit 1
+                fi
+                sleep 15
+              done
+              exec /home/runner/run.sh
           env:
             - {name: HOME, value: /home/runner/job}
             - {name: BUILDKIT_HOST, value: "unix:///run/buildkit/buildkitd.sock"}
