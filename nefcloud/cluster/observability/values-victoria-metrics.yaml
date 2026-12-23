@@ -2,7 +2,7 @@
 # The names keep the pod label app.kubernetes.io/name=victoria-metrics that
 # networkpolicy.yaml selects.
 nameOverride: victoria-metrics
-# It scrapes only itself, so it needs no API access.
+# Its scrape targets are static, so it needs no API access.
 rbac:
   create: false
 # The namespace's default account, without its token: no API access.
@@ -19,6 +19,24 @@ server:
     opentelemetry.usePrometheusNaming: true
     # Its own metrics (disk, ingestion, dropped rows), for the alerts later.
     selfScrapeInterval: 30s
+  # Itself (above) and kube-state-metrics. The labels are renamed to the ones
+  # kubelet-stats uses, so usage, requests and limits join.
+  scrape:
+    enabled: true
+    config:
+      global:
+        scrape_interval: 60s
+      scrape_configs:
+        - job_name: kube-state-metrics
+          static_configs:
+            - targets: ["kube-state-metrics.observability.svc.cluster.local:8080"]
+          metric_relabel_configs:
+            - source_labels: [namespace]
+              target_label: k8s_namespace_name
+            - source_labels: [pod]
+              target_label: k8s_pod_name
+            - regex: namespace|pod
+              action: labeldrop
   # A Deployment on the existing PVC (pvc.yaml), as before the move to the
   # chart: the chart's default StatefulSet would start on a new, empty volume
   # and the old one would be pruned with the data since 2026-11-23.

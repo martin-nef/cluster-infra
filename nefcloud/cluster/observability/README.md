@@ -27,10 +27,12 @@ flowchart LR
     pvc[("PVC 5Gi<br/>local-path")]
     graf["Grafana<br/>:3000"]
     stats["kubelet-stats<br/>one per app node"]
+    ksm["kube-state-metrics<br/>:8080"]
   end
   kubelet["node kubelet<br/>:10250"]
   stats -- "read /stats/summary" --> kubelet
   stats -- "OTLP/HTTP push" --> col
+  vm -- "scrape" --> ksm
   agents -- "OTLP/HTTP push" --> col
   app -- "OTLP/HTTP push" --> col
   agents -- "PromQL" --> auth
@@ -51,12 +53,13 @@ Everything except the namespace, its NetworkPolicies, the PVC, the ClusterRoles 
 | Part | File | What it is |
 |---|---|---|
 | Namespace | `namespace.yaml` | PodSecurity `restricted`. |
-| NetworkPolicies | `networkpolicy.yaml` | Default deny. Allows DNS, pods in any namespace to the collector on 4318 and to vmauth on 8427, the collector, vmauth and Grafana to VictoriaMetrics on 8428, Traefik to Grafana on 3000, Grafana to the apiserver on 6443 and to vmauth on 8427, vmauth and the log shipper to VictoriaLogs on 9428, and kubelet-stats to kubelets (tailnet range, port 10250) and to the collector. Nothing else. |
+| NetworkPolicies | `networkpolicy.yaml` | Default deny. Allows DNS, pods in any namespace to the collector on 4318 and to vmauth on 8427, the collector, vmauth and Grafana to VictoriaMetrics on 8428, Traefik to Grafana on 3000, Grafana to the apiserver on 6443 and to vmauth on 8427, vmauth and the log shipper to VictoriaLogs on 9428, kubelet-stats to kubelets (tailnet range, port 10250) and to the collector, VictoriaMetrics to kube-state-metrics on 8080, and kube-state-metrics to the apiserver on 6443. Nothing else. |
 | VictoriaMetrics | `values-victoria-metrics.yaml` | Chart `victoria-metrics-single` 0.53.0 (v1.158.0). One replica, a Deployment (`Recreate`) on the PVC in `pvc.yaml`, which keeps the data from before the chart. 50m/128Mi requests, 500m/512Mi limits. Also scrapes its own metrics every 30 s. |
 | OTel collector | `values-otel-collector.yaml` | Chart `opentelemetry-collector` 0.184.3, core distribution 0.166.0, metrics pipeline only. 20m/64Mi requests, 200m/256Mi limits. |
 | vmauth | `values-vmauth.yaml` | Chart `victoria-metrics-auth` 0.48.0 (v1.158.0), VictoriaMetrics' proxy. Passes the read-only query paths only, PromQL and LogsQL. 10m/32Mi requests, 200m/128Mi limits. |
 | VictoriaLogs | `values-victoria-logs.yaml` | Chart `victoria-logs-single` 0.13.14 (v1.55.0). One replica, a StatefulSet, 5Gi local-path. 30 days, or less once the logs take 4GiB. 20m/64Mi requests, 500m/512Mi limits. |
 | kubelet-stats | `values-kubelet-stats.yaml` | Chart `opentelemetry-collector` 0.184.3, k8s distribution 0.166.0, a DaemonSet (see *Pod usage*). 10m/64Mi requests, 100m/128Mi limits per node. |
+| kube-state-metrics | `values-kube-state-metrics.yaml` | Chart `kube-state-metrics` 9.2.0 from prometheus-community, pods only: requests and limits (see *Pod usage*). 10m/32Mi requests, 100m/128Mi limits. |
 | Grafana | `values-grafana.yaml` | Chart `grafana` 14.7.1 from grafana-community (Grafana 13.3.2), behind oauth2-proxy. 20m/128Mi requests, 500m/384Mi limits; its dashboard sidecar 5m/64Mi and 100m/128Mi. |
 | Roles | `rbac.yaml` | `kubelet-stats`: `get` on `nodes/stats`, nothing else. |
 | Sidecar's role | `rbac.yaml` | `grafana-read-configmaps`: read ConfigMaps in every namespace, for the dashboard sidecar. Handwritten because the chart's role also reads every Secret. |
@@ -78,7 +81,7 @@ The release names (`victoria-metrics`, `otel-collector`, `vmauth`) are the Servi
 - **A collector in front of the database.** VictoriaMetrics' HTTP API has no authentication: anyone who reaches it can write or delete series. So senders never reach it; only the collector does. The collector also lets us change the backend, or add processing, without a change in any sender.
 - **vmauth for queries.** Agents must run PromQL, but VictoriaMetrics serves queries, writes and deletes on the same port. vmauth is VictoriaMetrics' own proxy. Its config (`config` in `values-vmauth.yaml`) lists the query paths: `/api/v1/query`, `query_range`, `series`, `labels`, `label/<name>/values`, `metadata`, `status/tsdb` and `status/buildinfo`. It refuses every other path, for example `/api/v1/import`, `/opentelemetry/...`, `/api/v1/admin/tsdb/delete_series` and `/api/v1/export`. It also limits clients to 4 queries at a time. vmauth's own endpoints (`/-/reload`, `/flags`, `/metrics`) are on port 8426, and no NetworkPolicy opens it.
 - **VictoriaMetrics, not Prometheus.** One small multi-arch binary with OTLP ingest, retention and a query UI built in. VictoriaMetrics' own benchmarks show it uses less RAM and disk than Prometheus for the same series. At our size (a few hundred series) both are small, so that is not the main reason. Both need cumulative counters from OTLP senders (see *Cumulative temporality*): Prometheus' OTLP receiver also cannot use delta sums without an experimental flag. So that limit does not favour either one.
-- **Push first, scrape later.** Claude Code pushes OTLP, and pods with a short life (Jobs, the night-shift pod) finish before a scraper sees them. Scraping is not closed off: VictoriaMetrics can scrape Prometheus `/metrics` endpoints itself (`-promscrape.config`; it already scrapes itself). Nothing else is scraped yet. To scrape an app, add a scrape config and an egress allow from VictoriaMetrics to the app. Step 4 needs this for kube-state-metrics (pod states).
+- **Push first, scrape later.** Claude Code pushes OTLP, and pods with a short life (Jobs, the night-shift pod) finish before a scraper sees them. Scraping is not closed off: VictoriaMetrics can scrape Prometheus `/metrics` endpoints itself (`-promscrape.config`; it already scrapes itself). It also scrapes kube-state-metrics. To scrape an app, add a scrape config and an egress allow from VictoriaMetrics to the app.
 - **local-path storage.** The data is useful but not critical, so it has no replicas. local-path pins the volume to the node where the pod first starts, so the pod prefers any node other than shitbox and its game servers.
 - **Cumulative temporality.** *Temporality* is not "temporary". It is how an OTel counter reports its value. *Cumulative* sends the total since the process started (10, 15, 22). *Delta* sends only the change since the last export (10, 5, 7). PromQL's `increase()` and `rate()` expect cumulative totals, and handle a reset to zero when the process restarts. VictoriaMetrics stores delta values as they come, and then those functions give wrong results. The core collector cannot convert delta to cumulative, so each sender must send cumulative. This is a permanent setting, not a stopgap. We can drop it only if we change to the contrib collector, whose `deltatocumulative` processor does the conversion.
 
@@ -155,6 +158,8 @@ The *Pod usage* dashboard (`dashboards/pod-usage.json`) shows each pod's memory,
 | `k8s_pod_memory_working_set_bytes` | Memory that counts against the limit |
 | `k8s_pod_cpu_usage` | CPU cores in use |
 | `k8s_pod_filesystem_usage_bytes` | Ephemeral storage: writable layers, logs, emptyDir |
+
+The dashboard also draws each pod's request and limit, which `kube-state-metrics` reports and VictoriaMetrics scrapes once a minute (`kube_pod_container_resource_requests` and `..._limits`). A pod's limit is shown only if every container has one.
 
 **Not covered: PersistentVolumes.** local-path volumes are directories on the node's disk, and the kubelet can only report that whole disk for them, not each directory.
 
@@ -237,7 +242,7 @@ vmauth passes `query`, `hits`, `facets`, `stats_query`, `stats_query_range`, `st
 ## Limits
 
 - **Claude Code's events.** Claude Code sends per-tool decisions as events (OTel logs), and only `code_edit_tool.decision` is a metric. VictoriaLogs could store the events, but the collector has no logs pipeline yet, and the agents send no logs (`OTEL_LOGS_EXPORTER=none`).
-- **No pod state yet.** There is pod usage (above), but not pod state (phase, restarts), which would need kube-state-metrics.
+- **No pod state yet.** There is pod usage (above), but not pod state (phase, restarts): kube-state-metrics keeps only requests and limits.
 - **One replica each.** A collector restart drops the batch in memory; senders retry. A VictoriaMetrics restart pauses ingestion and queries for a few seconds. A vmauth restart pauses queries only.
 - **The volume does not grow.** local-path cannot expand a PVC. 5Gi holds the Claude Code counters (a few hundred series) for 90 days many times over. More data means a new, larger PVC.
 - **Any pod can push and query.** The collector and vmauth accept pods from every namespace. Some of those pods run code we did not write: game servers, and the tests that pr-reviewer runs. Such a pod can send junk series, which costs disk until retention removes them, and can read the agents' usage data. It cannot delete or change stored data. If this becomes a problem, limit the senders to a namespace label.
