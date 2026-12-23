@@ -1,5 +1,6 @@
-# Each pod's requests and limits, for the Pod usage dashboard (README.md, "Pod
-# usage"). Pods and PersistentVolumeClaims only, so its ClusterRole is list and watch on those; VictoriaMetrics
+# Each pod's requests and limits and each claim's requested size, for the Pod
+# usage dashboard (README.md, "Pod usage"). Pods and PersistentVolumeClaims only,
+# so its ClusterRole is list and watch on those; VictoriaMetrics
 # scrapes it (values-victoria-metrics.yaml).
 nameOverride: kube-state-metrics
 fullnameOverride: kube-state-metrics

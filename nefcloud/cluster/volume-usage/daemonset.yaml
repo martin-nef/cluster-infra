@@ -1,6 +1,6 @@
 # One pod per app node runs volume-usage.sh over that node's volumes. It can
 # read every volume's files, so it is kept narrow: a read-only mount, one
-# capability to read other users' files, no API token, and egress only to the
+# capability to get past file permissions, no API token, and egress only to the
 # collector (networkpolicy.yaml).
 apiVersion: apps/v1
 kind: DaemonSet
@@ -35,7 +35,10 @@ spec:
             readOnlyRootFilesystem: true
             capabilities:
               drop: [ALL]
-              add: [DAC_READ_SEARCH]
+              # Not DAC_READ_SEARCH: with it, RuntimeDefault seccomp allows
+              # open_by_handle_at, which opens files outside the mount. The
+              # read-only mount stops writes.
+              add: [DAC_OVERRIDE]
           resources:
             requests:
               cpu: 5m

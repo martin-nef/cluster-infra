@@ -324,8 +324,8 @@ spec:
       ports:
         - {protocol: TCP, port: 4318}
 ---
-# VictoriaMetrics scrapes kube-state-metrics, which reads pods from the
-# apiserver (as allow-grafana-to-apiserver).
+# VictoriaMetrics scrapes kube-state-metrics, which reads pods and
+# PersistentVolumeClaims from the apiserver (as allow-grafana-to-apiserver).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
