@@ -1,0 +1,109 @@
+# Per-pod memory, CPU and disk history (README.md, "Pod usage"). One collector
+# per node reads that node's kubelet (/stats/summary) once a minute and pushes
+# three gauges per pod to the collector. The names keep the pod label
+# app.kubernetes.io/name=kubelet-stats that networkpolicy.yaml selects.
+nameOverride: kubelet-stats
+fullnameOverride: kubelet-stats
+mode: daemonset
+# The k8s distribution: it has the kubeletstats receiver. The same image as
+# ../log-shipper/, so the nodes already hold it.
+image:
+  repository: otel/opentelemetry-collector-k8s
+  # The multi-arch digest of 0.166.0; change it with the chart version.
+  digest: sha256:63bcccd12e33bc33eccd8b2d207463c983fd1b452c7c6f02d6cb9758c5d553b7
+# Its token reads the kubelet's stats; the role is in rbac.yaml.
+serviceAccount:
+  create: true
+  name: kubelet-stats
+  automountServiceAccountToken: true
+# Nothing connects to it.
+ports:
+  otlp:
+    enabled: false
+  otlp-http:
+    enabled: false
+  jaeger-compact:
+    enabled: false
+  jaeger-thrift:
+    enabled: false
+  jaeger-grpc:
+    enabled: false
+  zipkin:
+    enabled: false
+  metrics:
+    enabled: false
+extraEnvs:
+  - name: K8S_NODE_NAME
+    valueFrom: {fieldRef: {fieldPath: spec.nodeName}}
+  - name: K8S_NODE_IP
+    valueFrom: {fieldRef: {fieldPath: status.hostIP}}
+config:
+  receivers:
+    jaeger: null
+    zipkin: null
+    prometheus: null
+    otlp: null
+    kubeletstats:
+      auth_type: serviceAccount
+      endpoint: https://${env:K8S_NODE_IP}:10250
+      collection_interval: 60s
+      metric_groups: [pod]
+      # Only memory working set, CPU cores and ephemeral disk: the receiver's
+      # other pod metrics are on by default, so each is turned off.
+      metrics:
+        k8s.pod.cpu.time: {enabled: false}
+        k8s.pod.filesystem.available: {enabled: false}
+        k8s.pod.filesystem.capacity: {enabled: false}
+        k8s.pod.memory.available: {enabled: false}
+        k8s.pod.memory.major_page_faults: {enabled: false}
+        k8s.pod.memory.page_faults: {enabled: false}
+        k8s.pod.memory.rss: {enabled: false}
+        k8s.pod.memory.usage: {enabled: false}
+        k8s.pod.network.errors: {enabled: false}
+        k8s.pod.network.io: {enabled: false}
+  processors:
+    memory_limiter:
+      check_interval: 1s
+      limit_percentage: 80
+      spike_limit_percentage: 20
+    resource:
+      attributes:
+        - {key: k8s.node.name, value: "${env:K8S_NODE_NAME}", action: upsert}
+  exporters:
+    debug: null
+    otlp_http/collector:
+      endpoint: http://otel-collector.observability.svc.cluster.local:4318
+      compression: gzip
+  service:
+    telemetry:
+      metrics:
+        level: none
+    pipelines:
+      logs: null
+      traces: null
+      metrics:
+        receivers: [kubeletstats]
+        processors: [memory_limiter, resource, batch]
+        exporters: [otlp_http/collector]
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  runAsGroup: 10001
+  seccompProfile:
+    type: RuntimeDefault
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: [ALL]
+# No tolerations: oci-small-1 (1 GB) is tainted and runs no app pods.
+tolerations: []
+resources:
+  requests:
+    cpu: 10m
+    memory: 64Mi
+    ephemeral-storage: 32Mi
+  limits:
+    cpu: 100m
+    memory: 128Mi
+    ephemeral-storage: 64Mi

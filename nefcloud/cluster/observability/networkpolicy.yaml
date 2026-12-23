@@ -299,3 +299,27 @@ spec:
               app.kubernetes.io/name: log-shipper
       ports:
         - {protocol: TCP, port: 9428}
+---
+# kubelet-stats: its node's kubelet (the node's tailnet IP) and the collector
+# (allow-collector-from-cluster is the other half).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-kubelet-stats
+  namespace: observability
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: kubelet-stats
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - ipBlock: {cidr: 100.64.0.0/10}
+      ports:
+        - {protocol: TCP, port: 10250}
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: otel-collector
+      ports:
+        - {protocol: TCP, port: 4318}

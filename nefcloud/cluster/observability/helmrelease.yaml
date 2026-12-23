@@ -453,3 +453,140 @@ spec:
       name: default
     vector:
       enabled: false
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: kubelet-stats
+  namespace: observability
+spec:
+  chart:
+    spec:
+      chart: opentelemetry-collector
+      reconcileStrategy: ChartVersion
+      sourceRef:
+        kind: HelmRepository
+        name: open-telemetry
+      version: 0.184.3
+  interval: 10m0s
+  values:
+    config:
+      exporters:
+        debug: null
+        otlp_http/collector:
+          compression: gzip
+          endpoint: http://otel-collector.observability.svc.cluster.local:4318
+      processors:
+        memory_limiter:
+          check_interval: 1s
+          limit_percentage: 80
+          spike_limit_percentage: 20
+        resource:
+          attributes:
+          - action: upsert
+            key: k8s.node.name
+            value: ${env:K8S_NODE_NAME}
+      receivers:
+        jaeger: null
+        kubeletstats:
+          auth_type: serviceAccount
+          collection_interval: 60s
+          endpoint: https://${env:K8S_NODE_IP}:10250
+          metric_groups:
+          - pod
+          metrics:
+            k8s.pod.cpu.time:
+              enabled: false
+            k8s.pod.filesystem.available:
+              enabled: false
+            k8s.pod.filesystem.capacity:
+              enabled: false
+            k8s.pod.memory.available:
+              enabled: false
+            k8s.pod.memory.major_page_faults:
+              enabled: false
+            k8s.pod.memory.page_faults:
+              enabled: false
+            k8s.pod.memory.rss:
+              enabled: false
+            k8s.pod.memory.usage:
+              enabled: false
+            k8s.pod.network.errors:
+              enabled: false
+            k8s.pod.network.io:
+              enabled: false
+        otlp: null
+        prometheus: null
+        zipkin: null
+      service:
+        pipelines:
+          logs: null
+          metrics:
+            exporters:
+            - otlp_http/collector
+            processors:
+            - memory_limiter
+            - resource
+            - batch
+            receivers:
+            - kubeletstats
+          traces: null
+        telemetry:
+          metrics:
+            level: none
+    extraEnvs:
+    - name: K8S_NODE_NAME
+      valueFrom:
+        fieldRef:
+          fieldPath: spec.nodeName
+    - name: K8S_NODE_IP
+      valueFrom:
+        fieldRef:
+          fieldPath: status.hostIP
+    fullnameOverride: kubelet-stats
+    image:
+      digest: sha256:63bcccd12e33bc33eccd8b2d207463c983fd1b452c7c6f02d6cb9758c5d553b7
+      repository: otel/opentelemetry-collector-k8s
+    mode: daemonset
+    nameOverride: kubelet-stats
+    podSecurityContext:
+      runAsGroup: 10001
+      runAsNonRoot: true
+      runAsUser: 10001
+      seccompProfile:
+        type: RuntimeDefault
+    ports:
+      jaeger-compact:
+        enabled: false
+      jaeger-grpc:
+        enabled: false
+      jaeger-thrift:
+        enabled: false
+      metrics:
+        enabled: false
+      otlp:
+        enabled: false
+      otlp-http:
+        enabled: false
+      zipkin:
+        enabled: false
+    resources:
+      limits:
+        cpu: 100m
+        ephemeral-storage: 64Mi
+        memory: 128Mi
+      requests:
+        cpu: 10m
+        ephemeral-storage: 32Mi
+        memory: 64Mi
+    securityContext:
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop:
+        - ALL
+      readOnlyRootFilesystem: true
+    serviceAccount:
+      automountServiceAccountToken: true
+      create: true
+      name: kubelet-stats
+    tolerations: []
