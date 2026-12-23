@@ -14,3 +14,4 @@ resources:
   - node-heartbeat
   - agent-instructions
   - arc
+  - keda
