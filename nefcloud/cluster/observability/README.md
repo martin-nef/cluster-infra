@@ -54,7 +54,7 @@ Everything except the namespace, its NetworkPolicies, the PVC, the ClusterRoles 
 |---|---|---|
 | Namespace | `namespace.yaml` | PodSecurity `restricted`. |
 | NetworkPolicies | `networkpolicy.yaml` | Default deny. Allows DNS, pods in any namespace to the collector on 4318 and to vmauth on 8427, the collector, vmauth and Grafana to VictoriaMetrics on 8428, Traefik to Grafana on 3000, Grafana to the apiserver on 6443 and to vmauth on 8427, vmauth and the log shipper to VictoriaLogs on 9428, kubelet-stats to kubelets (tailnet range, port 10250) and to the collector, VictoriaMetrics to kube-state-metrics on 8080, and kube-state-metrics to the apiserver on 6443. Nothing else. |
-| VictoriaMetrics | `values-victoria-metrics.yaml` | Chart `victoria-metrics-single` 0.53.0 (v1.158.0). One replica, a Deployment (`Recreate`) on the PVC in `pvc.yaml`, which keeps the data from before the chart. 50m/128Mi requests, 500m/512Mi limits. Also scrapes its own metrics every 30 s. |
+| VictoriaMetrics | `values-victoria-metrics.yaml` | Chart `victoria-metrics-single` 0.53.0 (v1.158.0). One replica, a Deployment (`Recreate`) on the PVC in `pvc.yaml`, which keeps the data from before the chart. 50m/128Mi requests, 500m/512Mi limits. Also scrapes its own metrics every 30 s, and kube-state-metrics every 60 s. |
 | OTel collector | `values-otel-collector.yaml` | Chart `opentelemetry-collector` 0.184.3, core distribution 0.166.0, metrics pipeline only. 20m/64Mi requests, 200m/256Mi limits. |
 | vmauth | `values-vmauth.yaml` | Chart `victoria-metrics-auth` 0.48.0 (v1.158.0), VictoriaMetrics' proxy. Passes the read-only query paths only, PromQL and LogsQL. 10m/32Mi requests, 200m/128Mi limits. |
 | VictoriaLogs | `values-victoria-logs.yaml` | Chart `victoria-logs-single` 0.13.14 (v1.55.0). One replica, a StatefulSet, 5Gi local-path. 30 days, or less once the logs take 4GiB. 20m/64Mi requests, 500m/512Mi limits. |
@@ -163,7 +163,7 @@ The dashboard also draws each pod's request and limit, which `kube-state-metrics
 
 **Not covered: PersistentVolumes.** local-path volumes are directories on the node's disk, and the kubelet can only report that whole disk for them, not each directory.
 
-**Cost** (estimated 2026-12-23): two pods of about 50 MiB each (64 MiB requested), under 0.02 CPU together, and under 0.5 GB of the VictoriaMetrics volume for 90 days.
+**Cost** (2026-12-23): two `kubelet-stats` pods of 33-37 MiB each (measured, 64 MiB requested) and, estimated, one `kube-state-metrics` pod of 20-40 MiB (32 MiB requested). Under 0.03 CPU together, and under 1 GB of the VictoriaMetrics volume for 90 days.
 
 ## Grafana
 
