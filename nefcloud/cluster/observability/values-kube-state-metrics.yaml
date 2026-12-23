@@ -1,13 +1,15 @@
-# Each pod's requests and limits and each claim's requested size, for the Pod
-# usage dashboard (README.md, "Pod usage"). Pods and PersistentVolumeClaims only,
-# so its ClusterRole is list and watch on those; VictoriaMetrics
-# scrapes it (values-victoria-metrics.yaml).
+# Each pod's requests and limits, each claim's requested size and each node's
+# capacity, for the Pod usage dashboard (README.md, "Pod usage"). Nodes, pods and
+# PersistentVolumeClaims only, so its ClusterRole is list and watch on those;
+# VictoriaMetrics scrapes it (values-victoria-metrics.yaml).
 nameOverride: kube-state-metrics
 fullnameOverride: kube-state-metrics
 collectors:
+  - nodes
   - pods
   - persistentvolumeclaims
 metricAllowlist:
+  - kube_node_status_capacity
   - kube_persistentvolumeclaim_resource_requests_storage_bytes
   - kube_pod_container_info
   - kube_pod_container_resource_requests
