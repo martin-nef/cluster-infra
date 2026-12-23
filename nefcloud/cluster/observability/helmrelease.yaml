@@ -279,10 +279,12 @@ spec:
               - shitbox
           weight: 100
     collectors:
+    - nodes
     - pods
     - persistentvolumeclaims
     fullnameOverride: kube-state-metrics
     metricAllowlist:
+    - kube_node_status_capacity
     - kube_persistentvolumeclaim_resource_requests_storage_bytes
     - kube_pod_container_info
     - kube_pod_container_resource_requests
