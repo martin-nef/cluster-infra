@@ -10,6 +10,7 @@ resources:
   - pr-reviewer-linux.yaml
   - low-tide.secrets.yaml
   - ops-broker.secrets.yaml
+  - pr-reviewer.secrets.yaml
 patches:
   - path: template.yaml
     target:
