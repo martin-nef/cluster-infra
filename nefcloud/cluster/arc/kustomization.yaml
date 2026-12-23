@@ -6,3 +6,4 @@ resources:
   - runners.yaml
   - networkpolicy.yaml
   - pools
+  - image-builds

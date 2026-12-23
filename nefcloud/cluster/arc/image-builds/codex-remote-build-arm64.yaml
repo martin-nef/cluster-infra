@@ -1,0 +1,16 @@
+apiVersion: actions.github.com/v1alpha1
+kind: AutoscalingRunnerSet
+metadata:
+  name: codex-remote-build-arm64
+  namespace: image-builds
+  labels:
+    app.kubernetes.io/version: "0.15.1"
+    actions.github.com/scale-set-name: codex-remote-build-arm64
+    actions.github.com/scale-set-namespace: image-builds
+    arch: arm64
+spec:
+  githubConfigUrl: https://github.com/martin-nef/codex-remote
+  githubConfigSecret: builders-github
+  runnerScaleSetName: codex-remote-build-arm64
+  minRunners: 0
+  maxRunners: 1

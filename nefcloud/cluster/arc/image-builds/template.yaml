@@ -1,0 +1,78 @@
+- op: add
+  path: /spec/template
+  value:
+    spec:
+      restartPolicy: Never
+      serviceAccountName: runner
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      hostUsers: false
+      securityContext:
+        fsGroup: 1001
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        # The client, from the same image as the daemon.
+        - name: buildctl
+          image: docker.io/moby/buildkit:v0.35.2@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c
+          command: [cp, /usr/bin/buildctl, /tools/buildctl]
+          securityContext:
+            runAsUser: 1001
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 10m, memory: 16Mi}
+            limits: {memory: 128Mi}
+          volumeMounts:
+            - {name: tools, mountPath: /tools}
+        # One daemon per job, gone with it: no cache or state is shared.
+        # privileged means privileged inside the pod's user namespace.
+        - name: buildkitd
+          image: docker.io/moby/buildkit:v0.35.2@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c
+          restartPolicy: Always
+          args: [--addr, "unix:///run/buildkit/buildkitd.sock", --group, "1001"]
+          securityContext:
+            runAsUser: 0
+            privileged: true
+          startupProbe:
+            exec:
+              command: [buildctl, --addr, "unix:///run/buildkit/buildkitd.sock", debug, workers]
+            periodSeconds: 2
+            failureThreshold: 30
+          resources:
+            requests: {cpu: 500m, memory: 1Gi, ephemeral-storage: 12Gi}
+            limits: {cpu: "2", memory: 4Gi, ephemeral-storage: 13Gi}
+          volumeMounts:
+            - {name: socket, mountPath: /run/buildkit}
+            - {name: state, mountPath: /var/lib/buildkit}
+      containers:
+        - name: runner
+          image: ghcr.io/martin-nef/nefcloud-linux@sha256:dae66f9795489a17fc1e4d969860708052575d385b2c7c321334108f7eb0f97c
+          command: [/home/runner/run.sh]
+          env:
+            - {name: HOME, value: /home/runner/job}
+            - {name: BUILDKIT_HOST, value: "unix:///run/buildkit/buildkitd.sock"}
+          securityContext:
+            runAsUser: 1001
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 250m, memory: 512Mi, ephemeral-storage: 4Gi}
+            limits: {cpu: "1", memory: 2Gi, ephemeral-storage: 5Gi}
+          volumeMounts:
+            - {name: work, subPath: work, mountPath: /home/runner/_work}
+            - {name: work, subPath: home, mountPath: /home/runner/job}
+            - {name: work, subPath: tmp, mountPath: /tmp}
+            - {name: tools, subPath: buildctl, mountPath: /usr/local/bin/buildctl, readOnly: true}
+            - {name: socket, mountPath: /run/buildkit}
+      volumes:
+        - name: work
+          emptyDir: {sizeLimit: 4Gi}
+        - name: state
+          emptyDir: {sizeLimit: 12Gi}
+        - name: socket
+          emptyDir: {}
+        - name: tools
+          emptyDir: {}

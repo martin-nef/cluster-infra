@@ -1,0 +1,35 @@
+# A second ARC controller, for image-builds only: one watches a single
+# namespace, and ../controller.yaml's stays on actions-runners. Its CRDs and
+# chart come from there.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: arc-builds
+  namespace: arc-system
+spec:
+  interval: 10m
+  chartRef:
+    kind: OCIRepository
+    name: arc
+  install:
+    crds: Skip
+  upgrade:
+    crds: Skip
+  values:
+    serviceAccount:
+      name: arc-builds-controller
+    flags:
+      watchSingleNamespace: image-builds
+      logLevel: info
+    podSecurityContext:
+      seccompProfile:
+        type: RuntimeDefault
+    securityContext:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      runAsNonRoot: true
+      capabilities:
+        drop: [ALL]
+    resources:
+      requests: {cpu: 50m, memory: 96Mi}
+      limits: {cpu: 500m, memory: 384Mi}

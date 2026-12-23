@@ -1,0 +1,14 @@
+apiVersion: actions.github.com/v1alpha1
+kind: AutoscalingRunnerSet
+metadata:
+  name: agentctl-linux
+  labels:
+    app.kubernetes.io/version: "0.15.1"
+    actions.github.com/scale-set-name: agentctl-linux
+    actions.github.com/scale-set-namespace: actions-runners
+spec:
+  githubConfigUrl: https://github.com/martin-nef/agentctl
+  githubConfigSecret: agentctl-github
+  runnerScaleSetName: agentctl-linux
+  minRunners: 0
+  maxRunners: 1
