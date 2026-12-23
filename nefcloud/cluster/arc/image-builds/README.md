@@ -47,18 +47,17 @@ jobs:
 
 ## GitHub token
 
-A pool registers no runner until its Secret exists, with the token under
-`stringData.github_token`. Each Secret is a SOPS file in this repo that must
-also be listed in the `resources` of the `kustomization.yaml` next to it.
+One GitHub token registers every pool: fine-grained, on all repositories, with
+Administration read and write, so a new repo needs no new token. A Secret
+can't cross namespaces, so it is stored twice, as SOPS files in this repo.
+Rotating it means replacing both.
 
 | Secret | Namespace | File |
 | --- | --- | --- |
 | `builders-github` | `image-builds` | `github.secrets.yaml` (here) |
-| `agentctl-github` (the `agentctl-linux` pool) | `actions-runners` | `../pools/agentctl.secrets.yaml` |
+| `runners-github` | `actions-runners` | `../pools/github.secrets.yaml` |
 
 ## Add a repo
 
-1. Copy a pool file per architecture, change the repo, list them in
-   `kustomization.yaml`.
-2. Give the token in `builders-github` access to the repo (fine-grained,
-   Administration read and write). It's one token for all builder repos.
+Copy a pool file per architecture, change the repo, and list them in
+`kustomization.yaml`. The same goes for an ordinary pool in `../pools/`.
