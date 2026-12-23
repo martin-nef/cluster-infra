@@ -1,0 +1,2 @@
+helm repo add kedacore https://kedacore.github.io/charts
+helm upgrade --install keda kedacore/keda --namespace keda --version 2.21.2 -f values.yaml

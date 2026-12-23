@@ -31,6 +31,10 @@ rules:
   - apiGroups: [traefik.io]
     resources: [ingressroutes, ingressroutetcps, ingressrouteudps, middlewares, middlewaretcps]
     verbs: *all
+  # KEDA only acts in the namespaces nefcloud/cluster/keda/values.yaml lists.
+  - apiGroups: [keda.sh]
+    resources: [scaledobjects]
+    verbs: *all
   - apiGroups: [rbac.authorization.k8s.io]
     resources: [roles, rolebindings]
     verbs: *all
