@@ -1,0 +1,18 @@
+# Pods here run BuildKit, which needs privileged: true. admission.yaml only
+# lets in pods with their own user namespace (hostUsers: false), so that
+# privilege stays inside it: root there is an unprivileged user on the node.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: image-builds
+  labels:
+    pod-security.kubernetes.io/enforce: privileged
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: runner
+  namespace: image-builds
+automountServiceAccountToken: false

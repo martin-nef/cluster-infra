@@ -1,0 +1,41 @@
+# What Pod Security "privileged" no longer checks in image-builds.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: image-builds-contained
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods, pods/ephemeralcontainers]
+  validations:
+    - expression: has(object.spec.hostUsers) && !object.spec.hostUsers
+      message: pods in image-builds need their own user namespace (hostUsers false)
+    - expression: >-
+        !(has(object.spec.hostNetwork) && object.spec.hostNetwork) &&
+        !(has(object.spec.hostPID) && object.spec.hostPID) &&
+        !(has(object.spec.hostIPC) && object.spec.hostIPC)
+      message: pods in image-builds can't use the node's network, processes or IPC
+    - expression: >-
+        !has(object.spec.volumes) || object.spec.volumes.all(v,
+        has(v.emptyDir) || has(v.secret) || has(v.configMap) || has(v.projected) || has(v.downwardAPI))
+      message: pods in image-builds can only mount emptyDir, secret, configMap, projected and downwardAPI volumes
+    - expression: >-
+        (object.spec.containers + (has(object.spec.initContainers) ? object.spec.initContainers : [])).all(c,
+        !has(c.ports) || c.ports.all(p, !has(p.hostPort) || p.hostPort == 0))
+      message: pods in image-builds can't use host ports
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: image-builds-contained
+spec:
+  policyName: image-builds-contained
+  validationActions: [Deny]
+  matchResources:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: image-builds
