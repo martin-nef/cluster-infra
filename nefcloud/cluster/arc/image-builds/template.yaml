@@ -61,6 +61,15 @@
                 fi
                 sleep 15
               done
+              # As ../pools/template.yaml: where AppArmor blocks same-process
+              # signals, keep .NET from collecting (it can crash during GC).
+              if ! (trap "" USR1; kill -USR1 "$BASHPID") 2>/dev/null; then
+                export DOTNET_GCgen0size=40000000 DOTNET_GCGen0MaxBudget=40000000 DOTNET_GCRegionSize=4000000
+                for config in /home/runner/bin/Runner.{Listener,Worker}.runtimeconfig.json; do
+                  jq '.runtimeOptions.configProperties["System.GC.LOHThreshold"] = 16777216' "$config" > "$config.tmp"
+                  mv "$config.tmp" "$config"
+                done
+              fi
               exec /home/runner/run.sh
           env:
             - {name: HOME, value: /home/runner/job}
