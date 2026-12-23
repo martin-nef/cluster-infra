@@ -11,7 +11,7 @@
 
 **Use it from an app:**
 
-1. Add the namespace to `watchNamespace` (a comma-separated list).
+1. Add the namespace to `watchNamespace` (a comma-separated list) in `values.yaml`. After that change is on `main`, the Flux Helm workflow opens a PR (branch `flux-helm-sync`) that updates `helmrelease.yaml`. KEDA watches the namespace only after that PR is merged.
 2. Add a `ScaledObject` to the app's `deploy/`, and leave `replicas` out of the Deployment. For an event-bus subscription:
 
 ```yaml
