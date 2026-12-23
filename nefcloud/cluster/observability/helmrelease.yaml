@@ -72,7 +72,7 @@ spec:
               - persistentvolumeclaim
               target_label: k8s_persistentvolumeclaim_name
             - action: labeldrop
-              regex: namespace|pod|persistentvolumeclaim
+              regex: namespace|pod|persistentvolumeclaim|image|image_spec|image_id|container_id
             static_configs:
             - targets:
               - kube-state-metrics.observability.svc.cluster.local:8080

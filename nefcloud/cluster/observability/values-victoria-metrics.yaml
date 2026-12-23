@@ -37,7 +37,7 @@ server:
               target_label: k8s_pod_name
             - source_labels: [persistentvolumeclaim]
               target_label: k8s_persistentvolumeclaim_name
-            - regex: namespace|pod|persistentvolumeclaim
+            - regex: namespace|pod|persistentvolumeclaim|image|image_spec|image_id|container_id
               action: labeldrop
   # A Deployment on the existing PVC (pvc.yaml), as before the move to the
   # chart: the chart's default StatefulSet would start on a new, empty volume
