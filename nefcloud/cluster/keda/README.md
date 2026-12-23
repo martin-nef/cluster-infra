@@ -7,7 +7,7 @@
 **What its operator may do (RBAC, the cluster's permission rules), in every namespace:**
 
 - Scale Deployments and StatefulSets, manage HorizontalPodAutoscalers, and read pods, Services, ConfigMaps and Jobs.
-- Not read Secrets (except its own certificate in `keda`), and not create or delete Jobs. So `ScaledJob` doesn't work.
+- Not read Secrets outside its own namespace, `keda` (where it keeps its certificate), and not create or delete Jobs. So `ScaledJob` doesn't work.
 - Update any `APIService` and `ValidatingWebhookConfiguration` (so that KEDA can put its own certificate in them).
 
 An app's `ScaledObject` can only scale that app's own workloads, but it names a URL that KEDA fetches.
