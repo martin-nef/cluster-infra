@@ -36,3 +36,11 @@ configMapGenerator:
       labels:
         grafana_dashboard: "1"
       disableNameSuffixHash: true
+  - name: dashboard-pod-usage
+    namespace: observability
+    files:
+      - dashboards/pod-usage.json
+    options:
+      labels:
+        grafana_dashboard: "1"
+      disableNameSuffixHash: true
