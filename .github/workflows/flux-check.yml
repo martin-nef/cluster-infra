@@ -82,6 +82,8 @@ jobs:
       - name: Diff
         if: ${{ !cancelled() }}
         continue-on-error: true
+        # flate diff now and then never returns.
+        timeout-minutes: 3
         env:
           BASE_REF: ${{ github.base_ref }}
         run: |
