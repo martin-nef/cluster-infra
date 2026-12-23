@@ -1,0 +1,66 @@
+# One pod per app node runs volume-usage.sh over that node's volumes. It can
+# read every volume's files, so it is kept narrow: a read-only mount, one
+# capability to get past file permissions, no API token, and egress only to the
+# collector (networkpolicy.yaml).
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: volume-usage
+  namespace: volume-usage
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: volume-usage
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: volume-usage
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsUser: 0
+        runAsGroup: 0
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: volume-usage
+          # busybox 1.37.0, pinned: this pod reads every volume.
+          image: busybox:1.37.0@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028
+          command: [sh, /script/volume-usage.sh]
+          env:
+            - name: NODE_NAME
+              valueFrom: {fieldRef: {fieldPath: spec.nodeName}}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+              # Not DAC_READ_SEARCH: with it, RuntimeDefault seccomp allows
+              # open_by_handle_at, which opens files outside the mount. The
+              # read-only mount stops writes.
+              add: [DAC_OVERRIDE]
+          resources:
+            requests:
+              cpu: 5m
+              memory: 16Mi
+              ephemeral-storage: 8Mi
+            # du fills the kernel's file cache, which counts here and is
+            # reclaimed under the limit.
+            limits:
+              cpu: 100m
+              memory: 128Mi
+              ephemeral-storage: 32Mi
+          volumeMounts:
+            - name: storage
+              mountPath: /storage
+              readOnly: true
+            - name: script
+              mountPath: /script
+      volumes:
+        - name: storage
+          hostPath:
+            path: /var/lib/rancher/k3s/storage
+            type: Directory
+        - name: script
+          configMap:
+            name: volume-usage

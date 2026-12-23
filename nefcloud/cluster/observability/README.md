@@ -59,7 +59,7 @@ Everything except the namespace, its NetworkPolicies, the PVC, the ClusterRoles 
 | vmauth | `values-vmauth.yaml` | Chart `victoria-metrics-auth` 0.48.0 (v1.158.0), VictoriaMetrics' proxy. Passes the read-only query paths only, PromQL and LogsQL. 10m/32Mi requests, 200m/128Mi limits. |
 | VictoriaLogs | `values-victoria-logs.yaml` | Chart `victoria-logs-single` 0.13.14 (v1.55.0). One replica, a StatefulSet, 5Gi local-path. 30 days, or less once the logs take 4GiB. 20m/64Mi requests, 500m/512Mi limits. |
 | kubelet-stats | `values-kubelet-stats.yaml` | Chart `opentelemetry-collector` 0.184.3, k8s distribution 0.166.0, a DaemonSet (see *Pod usage*). 10m/64Mi requests, 100m/128Mi limits per node. |
-| kube-state-metrics | `values-kube-state-metrics.yaml` | Chart `kube-state-metrics` 9.2.0 from prometheus-community, pods only: requests and limits (see *Pod usage*). 10m/32Mi requests, 100m/128Mi limits. |
+| kube-state-metrics | `values-kube-state-metrics.yaml` | Chart `kube-state-metrics` 9.2.0 from prometheus-community, pods and claims only: pod requests and limits, and claim sizes (see *Pod usage*). 10m/32Mi requests, 100m/128Mi limits. |
 | Grafana | `values-grafana.yaml` | Chart `grafana` 14.7.1 from grafana-community (Grafana 13.3.2), behind oauth2-proxy. 20m/128Mi requests, 500m/384Mi limits; its dashboard sidecar 5m/64Mi and 100m/128Mi. |
 | Roles | `rbac.yaml` | `kubelet-stats`: `get` on `nodes/stats`, nothing else. |
 | Sidecar's role | `rbac.yaml` | `grafana-read-configmaps`: read ConfigMaps in every namespace, for the dashboard sidecar. Handwritten because the chart's role also reads every Secret. |
@@ -161,7 +161,7 @@ The *Pod usage* dashboard (`dashboards/pod-usage.json`) shows each pod's memory,
 
 The dashboard also draws each pod's request and limit, which `kube-state-metrics` reports and VictoriaMetrics scrapes once a minute (`kube_pod_container_resource_requests` and `..._limits`). A pod's limit is shown only if every container has one.
 
-**Not covered: PersistentVolumes.** local-path volumes are directories on the node's disk, and the kubelet can only report that whole disk for them, not each directory.
+**PersistentVolumes** have their own chart. The kubelet can only report the node's whole disk for a local-path volume, so `../volume-usage/` measures each one (`local_volume_used_bytes`), and kube-state-metrics reports the size each claim asks for.
 
 **Cost** (2026-12-23): two `kubelet-stats` pods of 33-37 MiB each (measured, 64 MiB requested) and, estimated, one `kube-state-metrics` pod of 20-40 MiB (32 MiB requested). Under 0.03 CPU together, and under 1 GB of the VictoriaMetrics volume for 90 days.
 
@@ -242,7 +242,7 @@ vmauth passes `query`, `hits`, `facets`, `stats_query`, `stats_query_range`, `st
 ## Limits
 
 - **Claude Code's events.** Claude Code sends per-tool decisions as events (OTel logs), and only `code_edit_tool.decision` is a metric. VictoriaLogs could store the events, but the collector has no logs pipeline yet, and the agents send no logs (`OTEL_LOGS_EXPORTER=none`).
-- **No pod state yet.** There is pod usage (above), but not pod state (phase, restarts): kube-state-metrics keeps only requests and limits.
+- **No pod state yet.** There is pod usage (above), but not pod state (phase, restarts): kube-state-metrics keeps only requests, limits and claim sizes.
 - **One replica each.** A collector restart drops the batch in memory; senders retry. A VictoriaMetrics restart pauses ingestion and queries for a few seconds. A vmauth restart pauses queries only.
 - **The volume does not grow.** local-path cannot expand a PVC. 5Gi holds the Claude Code counters (a few hundred series) for 90 days many times over. More data means a new, larger PVC.
 - **Any pod can push and query.** The collector and vmauth accept pods from every namespace. Some of those pods run code we did not write: game servers, and the tests that pr-reviewer runs. Such a pod can send junk series, which costs disk until retention removes them, and can read the agents' usage data. It cannot delete or change stored data. If this becomes a problem, limit the senders to a namespace label.
