@@ -5,7 +5,7 @@
 # The RBAC is rbac.yaml, not the chart's.
 rbac:
   create: false
-# And the operator reads no Secrets.
+# Keeps the operator from watching Secrets outside its own namespace.
 permissions:
   operator:
     restrict: {secret: true}

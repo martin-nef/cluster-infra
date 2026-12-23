@@ -2,11 +2,13 @@
 # change: the operator may not create or delete Jobs. Cluster-wide, that would
 # let it mount any Secret and start pods anywhere. So ScaledJob doesn't work.
 # On a chart upgrade, compare with what the chart renders (README.md).
+# The names start with nef- so that Helm, dropping the chart's own objects on
+# the switch, can't delete these.
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
-  name: keda-operator
+  name: nef-keda-operator
 rules:
 - apiGroups:
   - ''
@@ -112,7 +114,7 @@ rules:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
-  name: keda-operator-minimal-cluster-role
+  name: nef-keda-operator-minimal-cluster-role
 rules:
 - apiGroups:
   - keda.sh
@@ -162,7 +164,7 @@ rules:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
-  name: keda-operator-external-metrics-reader
+  name: nef-keda-operator-external-metrics-reader
 rules:
 - apiGroups:
   - external.metrics.k8s.io
@@ -174,7 +176,7 @@ rules:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
-  name: keda-operator-webhook
+  name: nef-keda-operator-webhook
 rules:
 - apiGroups:
   - autoscaling
@@ -216,11 +218,11 @@ rules:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:
-  name: keda-operator
+  name: nef-keda-operator
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
-  name: keda-operator
+  name: nef-keda-operator
 subjects:
 - kind: ServiceAccount
   name: keda-operator
@@ -229,11 +231,11 @@ subjects:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:
-  name: keda-operator-minimal
+  name: nef-keda-operator-minimal
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
-  name: keda-operator-minimal-cluster-role
+  name: nef-keda-operator-minimal-cluster-role
 subjects:
 - kind: ServiceAccount
   name: keda-operator
@@ -242,7 +244,7 @@ subjects:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:
-  name: keda-operator-system-auth-delegator
+  name: nef-keda-operator-system-auth-delegator
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
@@ -255,11 +257,11 @@ subjects:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:
-  name: keda-operator-hpa-controller-external-metrics
+  name: nef-keda-operator-hpa-controller-external-metrics
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
-  name: keda-operator-external-metrics-reader
+  name: nef-keda-operator-external-metrics-reader
 subjects:
 - kind: ServiceAccount
   name: horizontal-pod-autoscaler
@@ -268,11 +270,11 @@ subjects:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:
-  name: keda-operator-webhook
+  name: nef-keda-operator-webhook
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
-  name: keda-operator-webhook
+  name: nef-keda-operator-webhook
 subjects:
 - kind: ServiceAccount
   name: keda-webhook
@@ -281,7 +283,7 @@ subjects:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
-  name: keda-operator-certs
+  name: nef-keda-operator-certs
   namespace: keda
 rules:
 - apiGroups:
@@ -318,12 +320,12 @@ rules:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
-  name: keda-operator-certs
+  name: nef-keda-operator-certs
   namespace: keda
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
-  name: keda-operator-certs
+  name: nef-keda-operator-certs
 subjects:
 - kind: ServiceAccount
   name: keda-operator
@@ -332,7 +334,7 @@ subjects:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
-  name: keda-operator-auth-reader
+  name: nef-keda-operator-auth-reader
   namespace: kube-system
 roleRef:
   apiGroup: rbac.authorization.k8s.io
