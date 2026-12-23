@@ -15,7 +15,7 @@ One busybox pod per app node runs `volume-usage.sh`: `du` over `/var/lib/rancher
 It can read every file in every volume, so changes here need the owner's sign-off. It is kept narrow:
 
 - the volumes are mounted read-only;
-- root with only `DAC_READ_SEARCH`, a read-only root filesystem, no ServiceAccount token, no host network;
+- root with only `DAC_OVERRIDE`, a read-only root filesystem, no ServiceAccount token, no host network. Do not change it to `DAC_READ_SEARCH`: that also allows `open_by_handle_at`, which can read files outside the mount, anywhere on the same disk;
 - egress to DNS and the collector only, no ingress.
 
 Its namespace is `privileged` because of the `hostPath` mount. Don't put anything else in it.

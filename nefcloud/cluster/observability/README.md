@@ -59,7 +59,7 @@ Everything except the namespace, its NetworkPolicies, the PVC, the ClusterRoles 
 | vmauth | `values-vmauth.yaml` | Chart `victoria-metrics-auth` 0.48.0 (v1.158.0), VictoriaMetrics' proxy. Passes the read-only query paths only, PromQL and LogsQL. 10m/32Mi requests, 200m/128Mi limits. |
 | VictoriaLogs | `values-victoria-logs.yaml` | Chart `victoria-logs-single` 0.13.14 (v1.55.0). One replica, a StatefulSet, 5Gi local-path. 30 days, or less once the logs take 4GiB. 20m/64Mi requests, 500m/512Mi limits. |
 | kubelet-stats | `values-kubelet-stats.yaml` | Chart `opentelemetry-collector` 0.184.3, k8s distribution 0.166.0, a DaemonSet (see *Pod usage*). 10m/64Mi requests, 100m/128Mi limits per node. |
-| kube-state-metrics | `values-kube-state-metrics.yaml` | Chart `kube-state-metrics` 9.2.0 from prometheus-community, pods and claims only: requests and limits (see *Pod usage*). 10m/32Mi requests, 100m/128Mi limits. |
+| kube-state-metrics | `values-kube-state-metrics.yaml` | Chart `kube-state-metrics` 9.2.0 from prometheus-community, pods and claims only: pod requests and limits, and claim sizes (see *Pod usage*). 10m/32Mi requests, 100m/128Mi limits. |
 | Grafana | `values-grafana.yaml` | Chart `grafana` 14.7.1 from grafana-community (Grafana 13.3.2), behind oauth2-proxy. 20m/128Mi requests, 500m/384Mi limits; its dashboard sidecar 5m/64Mi and 100m/128Mi. |
 | Roles | `rbac.yaml` | `kubelet-stats`: `get` on `nodes/stats`, nothing else. |
 | Sidecar's role | `rbac.yaml` | `grafana-read-configmaps`: read ConfigMaps in every namespace, for the dashboard sidecar. Handwritten because the chart's role also reads every Secret. |
