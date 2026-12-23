@@ -174,7 +174,7 @@ Open https://grafana.nefcloud.top. oauth2-proxy signs you in with Google, the sa
 
 Grafana's sidecar (`grafana-sc-dashboard`) watches ConfigMaps labelled `grafana_dashboard` in every namespace and loads each JSON key as a dashboard. Grafana rescans within 30 s. Delete the ConfigMap and the dashboard goes.
 
-- **Where.** An app's dashboard lives in that app's repo, next to its `deploy/`. Cluster-wide dashboards live in `dashboards/` here: `claude-code-usage.json` (Agent token usage, with costs and sessions by agent and costs and tokens by model).
+- **Where.** An app's dashboard lives in that app's repo, next to its `deploy/`. Cluster-wide dashboards live in `dashboards/` here: `claude-code-usage.json` (Agent token usage, with costs and sessions by agent and costs and tokens by model) and `pod-usage.json` (Pod usage, see *Pod usage*).
 - **How.** Build it in the UI, then use *Export → Save to file*, with the datasource set to uid `victoria-metrics`. Commit the JSON and add it to a `configMapGenerator` with the label, as `kustomization.yaml` does:
 
   ```yaml
