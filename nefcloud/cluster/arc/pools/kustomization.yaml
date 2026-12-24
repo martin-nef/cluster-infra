@@ -10,11 +10,8 @@ resources:
   - ops-broker-linux.yaml
   - agentctl-linux.yaml
   - pr-reviewer-linux.yaml
-  - low-tide.secrets.yaml
-  - ops-broker.secrets.yaml
-  - pr-reviewer.secrets.yaml
-  - event-bus.secrets.yaml
-  - agentctl.secrets.yaml
+  # runners-github: one token for every repo (../image-builds/README.md).
+  - github.secrets.yaml
 patches:
   - path: template.yaml
     target:

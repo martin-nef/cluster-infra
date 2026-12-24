@@ -8,7 +8,7 @@ metadata:
     actions.github.com/scale-set-namespace: actions-runners
 spec:
   githubConfigUrl: https://github.com/martin-nef/low-tide
-  githubConfigSecret: low-tide-github
+  githubConfigSecret: runners-github
   runnerScaleSetName: nefcloud-linux-amd64
   minRunners: 0
   maxRunners: 1

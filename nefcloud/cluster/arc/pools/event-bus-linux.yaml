@@ -8,7 +8,7 @@ metadata:
     actions.github.com/scale-set-namespace: actions-runners
 spec:
   githubConfigUrl: https://github.com/martin-nef/event-bus
-  githubConfigSecret: event-bus-github
+  githubConfigSecret: runners-github
   runnerScaleSetName: event-bus-linux
   minRunners: 0
   maxRunners: 1
