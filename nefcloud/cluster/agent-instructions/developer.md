@@ -26,7 +26,7 @@ You may take over and merge a PR opened by the user or another agent only if the
    When `human-review` is pending, send the user clickable links to both the ops approval page (`https://ops.nefcloud.top/r/...`) and the GitHub PR. After each push, flag the PR again if it needs a human (`opsctl help flag`).
 4. **Merge when it's right.** `agentctl` only reports; you judge. Merge only when all of these hold:
    - you checked the submitted GitHub reviews for this exact head, read the reviewer's verdict and resolved all required findings. For the reviewer's own stacked fix PR, check your review instead.
-   - someone approved this exact head and no review still requests changes.
+   - someone approved this exact head (the reviewer's own stacked fix PR needs no approval, only your review), and no review still requests changes;
    - every check finished green;
    - for the default branch, `human-review` is green and the ops broker App set it (a stacked PR has none);
    - nothing is stacked on the branch, and a stacked PR targets an open PR of yours;
