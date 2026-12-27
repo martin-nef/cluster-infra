@@ -9,6 +9,24 @@ Use a container with an explicit `ghcr.io/owner/image:latest` and
 the listener App. No registration, credentials or Git changes per push.
 Pin to a version or digest to stop following the tag.
 
+For example, an app `web` in repo `martin-nef/web` pushes
+`ghcr.io/martin-nef/web:latest` from its CI and has this in the Deployment
+in its `deploy/`:
+
+```yaml
+spec:
+  template:
+    spec:
+      containers:
+        - name: web
+          image: ghcr.io/martin-nef/web:latest
+          imagePullPolicy: Always
+```
+
+The next push restarts it. To check, run
+`kubectl logs -n image-rollout deploy/image-rollout` and look for
+`restarted "web/web"`.
+
 The listener checks the signature and publishes the reference and digest.
 The service long-polls the event bus HTTP API. For a latest event it lists
 Deployments across namespaces, matches the exact reference, and records the

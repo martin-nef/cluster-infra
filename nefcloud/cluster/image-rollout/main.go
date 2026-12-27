@@ -1,4 +1,4 @@
-// Command image-rollout restarts opted-in Deployments on GHCR tag changes.
+// Command image-rollout restarts matching Deployments on GHCR tag changes.
 package main
 
 import (
