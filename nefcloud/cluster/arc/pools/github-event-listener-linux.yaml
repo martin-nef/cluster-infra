@@ -1,0 +1,14 @@
+apiVersion: actions.github.com/v1alpha1
+kind: AutoscalingRunnerSet
+metadata:
+  name: github-event-listener-linux
+  labels:
+    app.kubernetes.io/version: "0.15.1"
+    actions.github.com/scale-set-name: github-event-listener-linux
+    actions.github.com/scale-set-namespace: actions-runners
+spec:
+  githubConfigUrl: https://github.com/martin-nef/github-event-listener
+  githubConfigSecret: runners-github
+  runnerScaleSetName: github-event-listener-linux
+  minRunners: 0
+  maxRunners: 1
