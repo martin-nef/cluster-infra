@@ -40,8 +40,8 @@ rollout. Inspect the listener and image-rollout logs to trace a delivery.
 ## If a push does not restart the Deployment
 
 GitHub associates the package with its source repository when a workflow
-first publishes it using the repository’s `GITHUB_TOKEN`. The listener App
-must cover that repository. A matching package and repository name alone
+first publishes it using the repository’s `GITHUB_TOKEN`.
+A matching package and repository name alone
 does not establish the association.
 
 For an existing unlinked package, open your GitHub profile, choose
