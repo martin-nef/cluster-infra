@@ -3,6 +3,9 @@ kind: Ingress
 metadata:
   name: oauth2-proxy-callback-ingress
   namespace: oauth2-proxy
+  annotations:
+    # Route /oauth2 to the proxy before app routes can restart login on the callback.
+    traefik.ingress.kubernetes.io/router.priority: "100"
 spec:
   rules:
     - host: "*.nefcloud.top"
