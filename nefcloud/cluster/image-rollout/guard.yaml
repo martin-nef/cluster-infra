@@ -14,7 +14,7 @@ spec:
         resources: [deployments]
   matchConditions:
     - name: subscriber
-      expression: request.userInfo.username == 'system:serviceaccount:event-bus:image-rollout'
+      expression: request.userInfo.username == 'system:serviceaccount:image-rollout:image-rollout'
   variables:
     - name: key
       expression: "'image-rollout.nefcloud.top/digest'"
@@ -83,5 +83,5 @@ roleRef:
   name: image-rollout
 subjects:
   - kind: ServiceAccount
-    namespace: event-bus
+    namespace: image-rollout
     name: image-rollout

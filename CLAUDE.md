@@ -53,7 +53,7 @@ An app is its own GitHub repo under `martin-nef/` with its manifests in `deploy/
 - **Non-HTTP ports (game servers).** Add an entrypoint per port to `nefcloud/cluster/traefik/helmchartconfig.yaml` (`port`, `expose.default: true`, `exposedPort`, `protocol: TCP|UDP`), and reference it from an `IngressRoute`/`IngressRouteUDP` in the app's `deploy/`. Entrypoint names are at most 15 characters.
 - **HTTP.** A plain `Ingress` in the app's `deploy/` with host `<name>.nefcloud.top` is enough (see `smart-reviewer`).
 - **Metrics.** Push OTLP to the collector in `observability`. `nefcloud/cluster/observability/README.md` (*Send metrics from an app*) lists the NetworkPolicy allows and env vars.
-- **Image rollouts.** A Deployment using an explicit `ghcr.io/owner/image:latest` with `imagePullPolicy: Always` follows pushes automatically for linked packages covered by the listener App. The event-bus subscriber discovers matching Deployments. No per-app RBAC, mapping or Git edits. Pin to a digest or version to stop tracking the tag. See `nefcloud/cluster/image-rollout.yaml` for the central admission guard.
+- **Image rollouts.** A Deployment using an explicit `ghcr.io/owner/image:latest` with `imagePullPolicy: Always` follows pushes automatically for linked packages covered by the listener App. The image-rollout service discovers matching Deployments. No per-app RBAC, mapping or Git edits. Pin to a digest or version to stop tracking the tag. See `nefcloud/cluster/image-rollout/` for the central admission guard.
 
 ### SOPS
 
