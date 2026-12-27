@@ -1,4 +1,4 @@
-# golangci-lint v2. CI runs it on every PR (.github/workflows/image-rollout.yml).
+# golangci-lint v2. CI runs it on PRs that change this service (.github/workflows/image-rollout.yml).
 version: "2"
 linters:
   default: standard        # errcheck, govet, ineffassign, staticcheck, unused
@@ -18,7 +18,7 @@ linters:
         - name: package-comments
     gosec:
       excludes:
-        - G104 # unhandled errors: errcheck covers them, with its own exclusions
+        - G104  # unhandled errors: errcheck covers them, with its own exclusions
   exclusions:
     rules:
       - path: _test\.go
