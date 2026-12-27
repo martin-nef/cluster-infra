@@ -3,3 +3,14 @@ kind: Kustomization
 resources:
   - gotk-components.yaml
   - gotk-sync.yaml
+# A namespace-scoped reconciler must prove it may grant a Role's permissions
+# when Kubernetes dry-runs a RoleBinding. On first install the Role must
+# already exist, so apply Roles before validating the rest of each app.
+patches:
+  - target:
+      kind: Deployment
+      name: kustomize-controller
+    patch: |
+      - op: add
+        path: /spec/template/spec/containers/0/args/-
+        value: --custom-apply-stage-kinds=rbac.authorization.k8s.io/Role
