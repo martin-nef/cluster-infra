@@ -4,10 +4,25 @@
 GitHub registry webhook → github-event-listener → ghcr-images → image-rollout → Deployment
 ```
 
-Use a container with an explicit `ghcr.io/owner/image:latest` and
+Use a regular or init container with an explicit `ghcr.io/owner/image:latest` and
 `imagePullPolicy: Always`. Those are the only Deployment settings needed.
 No registration, credentials or Git changes per push.
 Pin to a version or digest to stop following the tag.
+
+An image volume opts in with the same tag and `pullPolicy: Always`.
+A matching push restarts the whole pod so the kubelet mounts the new files.
+
+```yaml
+volumes:
+  - name: tool
+    image:
+      reference: ghcr.io/owner/tool:latest
+      pullPolicy: Always
+```
+
+The controller records the most recent digest per Deployment. A repeat
+after another tracked image changes can cause an extra restart. A Recreate
+Deployment stops the old pod first and interrupts any active sessions.
 
 For example, an app `web` in repo `martin-nef/web` pushes
 `ghcr.io/martin-nef/web:latest` from its CI and has this in the Deployment

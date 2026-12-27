@@ -18,13 +18,18 @@ type endpoint struct {
 	url, tokenFile string
 }
 
+type container struct{ Image, ImagePullPolicy string }
+
 type deployment struct {
 	Metadata struct{ Namespace, Name, ResourceVersion string }
 	Spec     struct {
 		Template struct {
 			Metadata struct{ Annotations map[string]string }
 			Spec     struct {
-				Containers []struct{ Image, ImagePullPolicy string }
+				Containers, InitContainers []container
+				Volumes                    []struct {
+					Image *struct{ Reference, PullPolicy string }
+				}
 			}
 		}
 	}
@@ -59,33 +64,43 @@ func (k endpoint) request(ctx context.Context, method, path string, body []byte,
 	return nil
 }
 
+func (d *deployment) follows(image string) bool {
+	spec := &d.Spec.Template.Spec
+	for _, containers := range [][]container{spec.Containers, spec.InitContainers} {
+		for _, c := range containers {
+			if c.Image == image && c.ImagePullPolicy == "Always" {
+				return true
+			}
+		}
+	}
+	for _, v := range spec.Volumes {
+		if v.Image != nil && v.Image.Reference == image && v.Image.PullPolicy == "Always" {
+			return true
+		}
+	}
+	return false
+}
+
 // Only touch a Deployment while it still follows the configured tag.
 // resourceVersion guards against a concurrent edit between LIST and PATCH.
 func (k endpoint) restart(ctx context.Context, d deployment, image, digest string) error {
 	ns, name := d.Metadata.Namespace, d.Metadata.Name
 	path := "/apis/apps/v1/namespaces/" + ns + "/deployments/" + name
-	pod := d.Spec.Template
-	if pod.Metadata.Annotations[annotation] == digest {
+	if d.Spec.Template.Metadata.Annotations[annotation] == digest || !d.follows(image) {
 		return nil
 	}
-	for _, c := range pod.Spec.Containers {
-		if c.Image != image || c.ImagePullPolicy != "Always" {
-			continue
-		}
-		patch, err := json.Marshal(map[string]any{
-			"metadata": map[string]string{"resourceVersion": d.Metadata.ResourceVersion},
-			"spec": map[string]any{"template": map[string]any{"metadata": map[string]any{
-				"annotations": map[string]string{annotation: digest},
-			}}},
-		})
-		if err != nil {
-			return err
-		}
-		if err := k.request(ctx, http.MethodPatch, path+"?fieldManager=flux-client-side-apply", patch, nil); err != nil {
-			return err
-		}
-		log.Printf("restarted %q for %q %q", ns+"/"+name, image, digest)
-		return nil
+	patch, err := json.Marshal(map[string]any{
+		"metadata": map[string]string{"resourceVersion": d.Metadata.ResourceVersion},
+		"spec": map[string]any{"template": map[string]any{"metadata": map[string]any{
+			"annotations": map[string]string{annotation: digest},
+		}}},
+	})
+	if err != nil {
+		return err
 	}
+	if err := k.request(ctx, http.MethodPatch, path+"?fieldManager=flux-client-side-apply", patch, nil); err != nil {
+		return err
+	}
+	log.Printf("restarted %q for %q %q", ns+"/"+name, image, digest)
 	return nil
 }

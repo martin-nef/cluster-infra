@@ -138,3 +138,29 @@ func TestSettlement(t *testing.T) {
 		})
 	}
 }
+
+func TestPodImages(t *testing.T) {
+	const image = "ghcr.io/owner/tool:latest"
+	for _, tc := range []struct {
+		name, spec string
+		want       bool
+	}{
+		{"volume", `{"volumes":[{"name":"work","emptyDir":{}},{"name":"tool","image":{"reference":"ghcr.io/owner/tool:latest","pullPolicy":"Always"}}]}`, true},
+		{"pinned volume", `{"volumes":[{"image":{"reference":"ghcr.io/owner/tool:1","pullPolicy":"Always"}}]}`, false},
+		{"cached volume", `{"volumes":[{"image":{"reference":"ghcr.io/owner/tool:latest","pullPolicy":"IfNotPresent"}}]}`, false},
+		{"unrelated volume", `{"volumes":[{"image":{"reference":"ghcr.io/owner/other:latest","pullPolicy":"Always"}}]}`, false},
+		{"init", `{"initContainers":[{"image":"ghcr.io/owner/tool:latest","imagePullPolicy":"Always"}]}`, true},
+		{"cached init", `{"initContainers":[{"image":"ghcr.io/owner/tool:latest","imagePullPolicy":"IfNotPresent"}]}`, false},
+		{"missing pull policy", `{"volumes":[{"image":{"reference":"ghcr.io/owner/tool:latest"}}]}`, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var d deployment
+			if err := json.Unmarshal([]byte(tc.spec), &d.Spec.Template.Spec); err != nil {
+				t.Fatal(err)
+			}
+			if got := d.follows(image); got != tc.want {
+				t.Errorf("follows = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
