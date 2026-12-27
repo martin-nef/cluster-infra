@@ -5,8 +5,8 @@ GitHub registry webhook → github-event-listener → ghcr-images → image-roll
 ```
 
 Use a container with an explicit `ghcr.io/owner/image:latest` and
-`imagePullPolicy: Always`. Link the package to a repository covered by
-the listener App. No registration, credentials or Git changes per push.
+`imagePullPolicy: Always`. Those are the only Deployment settings needed.
+No registration, credentials or Git changes per push.
 Pin to a version or digest to stop following the tag.
 
 For example, an app `web` in repo `martin-nef/web` pushes
@@ -33,8 +33,22 @@ Deployments across namespaces, matches the exact reference, and records the
 digest on the pod template. Kubernetes follows each Deployment's own rollout
 strategy. Nodes pull the current tag. Duplicate digests are skipped, while
 out-of-order events can cause an extra restart. Conflicts and API failures
-are retried through the bus. The topic delays negative acknowledgements with exponential backoff and caps delivery attempts. A missed event requires a new push or manual
+are retried through the bus with exponential backoff and a limit on
+delivery attempts. A missed event requires a new push or manual
 rollout. Inspect the listener and image-rollout logs to trace a delivery.
+
+## If a push does not restart the Deployment
+
+GitHub associates the package with its source repository when a workflow
+first publishes it using the repository’s `GITHUB_TOKEN`. The listener App
+must cover that repository. A matching package and repository name alone
+does not establish the association.
+
+For an existing unlinked package, open your GitHub profile, choose
+**Packages**, open the package, select **Connect repository**, choose the
+source repository and confirm. When publishing from the command line,
+set the OCI label `org.opencontainers.image.source=https://github.com/OWNER/REPO`.
+See [GitHub’s package linking guide](https://docs.github.com/en/packages/learn-github-packages/connecting-a-repository-to-a-package).
 
 ## Permissions and removal
 
