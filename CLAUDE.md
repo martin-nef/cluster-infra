@@ -9,7 +9,7 @@ This repo holds cluster-wide config only: the nodes, the services every app shar
 - `nefcloud/apps/<name>.yaml` (generated, see below) and its line in `flux-apps`. It also holds the app's namespace and its account: Flux applies the app as `app-<name>`, which may only change that namespace, with the kinds in `nefcloud/cluster/flux-app/role.yaml`. If Flux says an app is `forbidden` to apply something, that role is why. The apps marked `full` in `flux-apps` are applied as cluster admin instead, because they create cluster-wide objects, and keep their namespace in their own `deploy/`;
 - the app's SOPS key for Flux (`<name>-sops-age`, see below).
 
-`lib/<name>/` holds small platform tools that several apps use, each with its own Go module, image and workflow (`.github/workflows/<name>.yml`), for example `lib/agent-instructions/`.
+Keep a small shared service’s source, Go module, tests and manifests together in `nefcloud/cluster/<service>/`, as in `nefcloud/cluster/image-rollout/`. Include the directory in the parent kustomization. Put its build in `.github/workflows/<service>.yml`. Older tools such as `lib/agent-instructions/` still live in `lib/`.
 
 Everything else of a Flux app goes in its own repo's `deploy/`, including its namespaced RBAC and NetworkPolicy. Keep cluster-wide delegation in `nefcloud/apps/<name>.yaml` (see `event-bus.yaml` and `codex-remote.yaml`). An app may manage only explicitly delegated cluster resources in its own repo. Changes to RBAC, NetworkPolicy, quotas and admission still wait for the owner (ops-broker `code-triggers.json`), so an agent can't widen its own app's limits alone.
 
@@ -53,6 +53,7 @@ An app is its own GitHub repo under `martin-nef/` with its manifests in `deploy/
 - **Non-HTTP ports (game servers).** Add an entrypoint per port to `nefcloud/cluster/traefik/helmchartconfig.yaml` (`port`, `expose.default: true`, `exposedPort`, `protocol: TCP|UDP`), and reference it from an `IngressRoute`/`IngressRouteUDP` in the app's `deploy/`. Entrypoint names are at most 15 characters.
 - **HTTP.** A plain `Ingress` in the app's `deploy/` with host `<name>.nefcloud.top` is enough (see `smart-reviewer`).
 - **Metrics.** Push OTLP to the collector in `observability`. `nefcloud/cluster/observability/README.md` (*Send metrics from an app*) lists the NetworkPolicy allows and env vars.
+- **Image rollouts.** A Deployment using an explicit `ghcr.io/owner/image:latest` with `imagePullPolicy: Always` follows pushes automatically when the published image is linked to its source repository. The image-rollout service discovers matching Deployments. No per-app RBAC, mapping or Git edits. Pin to a digest or version to stop tracking the tag. See `nefcloud/cluster/image-rollout/` for the central admission guard.
 
 ### SOPS
 
