@@ -18,7 +18,7 @@ linters:
         - name: package-comments
     gosec:
       excludes:
-        - G104 # unhandled errors: errcheck covers them, with its own exclusions
+        - G104  # unhandled errors: errcheck covers them, with its own exclusions
   exclusions:
     rules:
       - path: _test\.go
