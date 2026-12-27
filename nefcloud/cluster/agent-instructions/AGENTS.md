@@ -41,6 +41,7 @@ Use `opsctl` to ask the user for a decision or request an action that only the [
 
 - Read-only access: `kubectl get/describe/logs/top/events`, `flux get/logs/tree`. You can't read Secrets, exec, port-forward or change anything outside `scratchpad`.
 - Every change goes through git: cluster-wide things in martin-nef/cluster-infra (`nefcloud/`, reconciled by Flux from `main`; read its CLAUDE.md first), apps in their own repo's `deploy/`.
+- Every nefcloud node can pull private images from `ghcr.io/martin-nef/`. Ansible configures k3s pull credentials on each node in `ansible/playbook.yml`. Pods can use these images without `imagePullSecrets`.
 - Metrics (PromQL, 90 days) and logs (LogsQL, every pod, 30 days) are readable with no login through `http://vmauth.observability.svc.cluster.local:8427`: PromQL on `/api/v1/query` and `query_range`, LogsQL on `/select/logsql/query`. Example:
   `curl -s http://vmauth.observability.svc.cluster.local:8427/select/logsql/query --data-urlencode 'query=_time:1h k8s.namespace.name:<ns>'`.
   More: "Query the metrics" in https://github.com/martin-nef/cluster-infra/blob/main/nefcloud/cluster/observability/README.md
