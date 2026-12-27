@@ -1,0 +1,87 @@
+# The subscriber only needs to change one pod-template annotation. Enforce
+# that independently of its code. All other callers bypass this policy.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: image-rollout
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [apps]
+        apiVersions: [v1]
+        operations: [UPDATE]
+        resources: [deployments]
+  matchConditions:
+    - name: subscriber
+      expression: request.userInfo.username == 'system:serviceaccount:image-rollout:image-rollout'
+  variables:
+    - name: key
+      expression: "'image-rollout.nefcloud.top/digest'"
+    - name: before
+      expression: oldObject.spec.template.metadata.?annotations.orValue({})
+    - name: after
+      expression: object.spec.template.metadata.?annotations.orValue({})
+  validations:
+    - expression: >-
+        oldObject.spec.template.spec.containers.exists(c,
+          c.image.startsWith('ghcr.io/') && c.image.endsWith(':latest') && c.imagePullPolicy == 'Always')
+      message: only Deployments tracking GHCR latest may be restarted
+    - expression: >-
+        variables.key in variables.after &&
+        variables.after[variables.key].matches('^sha256:[0-9a-f]{64}$') &&
+        variables.before.all(k, k == variables.key || (k in variables.after && variables.before[k] == variables.after[k])) &&
+        variables.after.all(k, k == variables.key || k in variables.before)
+      message: only the image rollout digest annotation may change
+    - expression: >-
+        object.spec.template.spec == oldObject.spec.template.spec &&
+        object.spec.template.metadata.labels == oldObject.spec.template.metadata.labels &&
+        object.spec.template.metadata.?name == oldObject.spec.template.metadata.?name &&
+        object.spec.template.metadata.?namespace == oldObject.spec.template.metadata.?namespace &&
+        object.spec.template.metadata.?generateName == oldObject.spec.template.metadata.?generateName &&
+        object.spec.template.metadata.?ownerReferences == oldObject.spec.template.metadata.?ownerReferences &&
+        object.spec.template.metadata.?finalizers == oldObject.spec.template.metadata.?finalizers
+      message: the subscriber cannot change pod settings or identity
+    - expression: >-
+        object.spec.replicas == oldObject.spec.replicas &&
+        object.spec.selector == oldObject.spec.selector &&
+        object.spec.strategy == oldObject.spec.strategy &&
+        object.spec.?minReadySeconds == oldObject.spec.?minReadySeconds &&
+        object.spec.?revisionHistoryLimit == oldObject.spec.?revisionHistoryLimit &&
+        object.spec.?paused == oldObject.spec.?paused &&
+        object.spec.?progressDeadlineSeconds == oldObject.spec.?progressDeadlineSeconds &&
+        object.metadata.?labels == oldObject.metadata.?labels &&
+        object.metadata.?annotations == oldObject.metadata.?annotations &&
+        object.metadata.?ownerReferences == oldObject.metadata.?ownerReferences &&
+        object.metadata.?finalizers == oldObject.metadata.?finalizers
+      message: the subscriber cannot change Deployment settings or metadata
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: image-rollout
+spec:
+  policyName: image-rollout
+  validationActions: [Deny]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: image-rollout
+rules:
+  - apiGroups: [apps]
+    resources: [deployments]
+    verbs: [list, patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: image-rollout
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: image-rollout
+subjects:
+  - kind: ServiceAccount
+    namespace: image-rollout
+    name: image-rollout
