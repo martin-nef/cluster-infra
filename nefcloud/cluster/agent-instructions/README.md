@@ -6,7 +6,7 @@ The platform instructions that every nefcloud agent shares, in one place:
 - `claude.md` and `codex.md` contain the rules specific to each harness. The renderer appends only the selected file to the shared rules, before the agent's own additions.
 - `AGENTS.md`: the guide (the pod, GitHub, agentctl, opsctl, the cluster, scratchpad).
 
-`kustomization.yaml` puts all four files in a ConfigMap named `agent-platform-instructions`, with no name hash, in each agent's namespace. Each agent pod mounts it as a directory, and its [agent-instructions sidecar](../../../lib/agent-instructions/README.md) combines it with the agent's own additions. Kubernetes updates the mounted files about a minute after Flux applies a change, and the sidecar rebuilds the agent's files, so the next new session reads the new version. Nothing restarts.
+`kustomization.yaml` puts all four files in a ConfigMap named `agent-platform-instructions`, with no name hash, in each agent's namespace. Each agent pod mounts it as a directory, and its [agent-instructions sidecar](sidecar/README.md) combines it with the agent's own additions. Kubernetes updates the mounted files about a minute after Flux applies a change, and the sidecar rebuilds the agent's files, so the next new session reads the new version. Nothing restarts.
 
 Deploy the ConfigMaps before upgrading the renderer to 0.2.0. Older renderers ignore the extra files. Version 0.2.0 requires the selected harness file at startup.
 

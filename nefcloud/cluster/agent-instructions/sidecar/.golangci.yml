@@ -1,4 +1,4 @@
-# golangci-lint v2. CI runs it on every PR that touches lib/agent-instructions (.github/workflows/agent-instructions.yml).
+# golangci-lint v2. CI runs it on every PR that touches this directory (.github/workflows/agent-instructions.yml).
 version: "2"
 linters:
   default: standard        # errcheck, govet, ineffassign, staticcheck, unused
@@ -18,8 +18,8 @@ linters:
         - name: package-comments
     gosec:
       excludes:
-        - G104 # unhandled errors: errcheck covers them, with its own exclusions
-        - G304 # reading the files named on the command line is the job
+        - G104  # unhandled errors: errcheck covers them, with its own exclusions
+        - G304  # reading the files named on the command line is the job
   exclusions:
     rules:
       - path: _test\.go
