@@ -1,0 +1,78 @@
+name: Image rollout service
+on:
+  pull_request:
+    paths:
+      - nefcloud/cluster/image-rollout/**
+      - .github/workflows/image-rollout.yml
+  push:
+    branches: [main]
+    paths:
+      - nefcloud/cluster/image-rollout/**
+      - .github/workflows/image-rollout.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: nefcloud/cluster/image-rollout
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: nefcloud/cluster/image-rollout/go.mod
+          cache: false
+      - run: test -z "$(gofmt -l .)" && go vet ./... && go test -race ./...
+      - uses: golangci/golangci-lint-action@v9
+        with:
+          version: v2.15.0
+          working-directory: nefcloud/cluster/image-rollout
+      - name: Require a new image version for code changes
+        if: github.event_name == 'pull_request'
+        run: |
+          base="${{ github.event.pull_request.base.sha }}"
+          git fetch --no-tags --depth=1 origin "$base"
+          tag() { sed -n 's/^ *newTag: *//p'; }
+          if ! git diff --quiet "$base" HEAD -- '*.go' go.mod go.sum Containerfile ':!*_test.go'; then
+            old=$(git show "$base:nefcloud/cluster/image-rollout/kustomization.yaml" 2>/dev/null | tag || true)
+            test "$(tag < kustomization.yaml)" != "$old" || { echo 'Bump newTag in kustomization.yaml'; exit 1; }
+          fi
+
+  image:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - id: image
+        run: |
+          tag=$(sed -n 's/^ *newTag: *//p' kustomization.yaml)
+          [[ "$tag" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "ref=ghcr.io/${{ github.repository_owner }}/image-rollout:$tag" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v4
+      - if: github.ref == 'refs/heads/main'
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - if: github.ref == 'refs/heads/main'
+        run: |
+          if docker buildx imagetools inspect "${{ steps.image.outputs.ref }}" >/dev/null 2>&1; then
+            echo "exists=1" >> "$GITHUB_ENV"
+          fi
+      - if: env.exists != '1'
+        uses: docker/build-push-action@v7
+        with:
+          context: nefcloud/cluster/image-rollout
+          file: nefcloud/cluster/image-rollout/Containerfile
+          platforms: linux/amd64,linux/arm64
+          push: ${{ github.ref == 'refs/heads/main' }}
+          tags: ${{ steps.image.outputs.ref }}
