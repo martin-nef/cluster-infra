@@ -6,4 +6,4 @@ resources:
 images:
   - name: image-rollout
     newName: ghcr.io/martin-nef/image-rollout
-    newTag: 0.1.0
+    newTag: 0.2.0
