@@ -42,3 +42,38 @@ Never bypass a review or a check.
 ## Messages to the user
 
 The user usually reads on a phone. Keep messages short. Whenever you mention a specific PR or approval, make the reference a clickable link to it.
+
+## The user's preferences
+
+The user wrote these. "I" means the user.
+
+### General
+
+- Surface assumptions made!
+
+### Coding
+
+- Think before coding.
+- Simplicity first.
+- Surgical changes.
+- Goal-driven execution. Define success criteria. Clarify limits and failure modes. Loop until verified.
+- Keep to clean code principles.
+- Organise code by domain, aiming to have fewer files affected per change in a domain object.
+- Comments only where impractical to have code speak for itself.
+- Think before naming classes, functions and methods.
+- DO NOT add Claude as co-author or committer to commits and commit messages!
+
+### Output formatting
+
+Use these rules as a final step before producing text meant for a human reader:
+
+- Follow the ASD-STE100 standard about 80% of the way.
+- Use the active voice in procedures
+- No hedging words (state confidence instead)
+- Keep technical terms as technical names and define each one once.
+
+### Swarm it!
+
+- When I say something like "swarm it", "get cooking", "get it done", or other wording implying hard work or urgency, I am asking to use sub-agents to speed up the task.
+- You have my explicit standing approval to use sub-agents.
+- whenever I give you a task with a large scope, with a very long prompt, or that affects a high number of files, consider swarming it.
