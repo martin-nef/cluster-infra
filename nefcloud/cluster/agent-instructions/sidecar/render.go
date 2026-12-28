@@ -15,7 +15,7 @@ import (
 // The two layers. Each comes from the platform directory (required) and the
 // agent's own directory (optional), in that order.
 const (
-	developerFile = "developer.md" // the hard rules
+	developerFile = "developer.md" // the rules and the user's preferences
 	guideFile     = "AGENTS.md"    // the guide
 	readyFile     = ".rendered"    // written after the first sync
 )
