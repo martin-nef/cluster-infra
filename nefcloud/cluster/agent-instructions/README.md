@@ -2,7 +2,7 @@
 
 The platform instructions that every nefcloud agent shares, in one place:
 
-- `developer.md`: the hard rules (safety, PR ownership, merging). Codex gets them as `developer_instructions`, its system-level layer; Claude Code gets them at the start of its managed `CLAUDE.md`.
+- `developer.md`: the hard rules (safety, PR ownership, merging) and the user's preferences (coding, output style, sub-agents). Codex gets them as `developer_instructions`, its system-level layer; Claude Code gets them at the start of its managed `CLAUDE.md`.
 - `claude.md` and `codex.md` contain the rules specific to each harness. The renderer appends only the selected file to the shared rules, before the agent's own additions.
 - `AGENTS.md`: the guide (the pod, GitHub, agentctl, opsctl, the cluster, scratchpad).
 
