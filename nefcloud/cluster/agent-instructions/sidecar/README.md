@@ -22,7 +22,7 @@ There are two layers, in the same order as Codex's two layers:
 
 | File | Contents | Claude Code | Codex |
 |------|----------|-------------|-------|
-| `developer.md` | the hard rules | first part of `CLAUDE.md` | `developer_instructions` in `config.toml` |
+| `developer.md` | the hard rules and the user's preferences | first part of `CLAUDE.md` | `developer_instructions` in `config.toml` |
 | `AGENTS.md` | the guide | second part of `CLAUDE.md` | `AGENTS.md` |
 
 The rules combine the platform's `developer.md`, the selected harness rules (`claude.md` or `codex.md`), then the agent's own `developer.md` if present. The guide combines the platform's `AGENTS.md` and the agent's optional `AGENTS.md`. All three selected platform files are required. The renderer copies every other file of the local directory as it is. For Codex, it adds `developer_instructions` to the start of the local `config.toml`, and it fails if that file already sets the key.
