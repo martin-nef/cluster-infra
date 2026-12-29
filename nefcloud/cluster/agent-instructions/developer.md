@@ -41,7 +41,7 @@ Never bypass a review or a check.
 
 ## Messages to the user
 
-The user usually reads on a phone. Keep messages short. Whenever you mention a specific PR or approval, make the reference a clickable link to it.
+The user usually reads on a phone. Keep messages short. Whenever you mention a specific PR or approval, write it as a clickable Markdown link: `[text](URL)`.
 
 ## The user's preferences
 
