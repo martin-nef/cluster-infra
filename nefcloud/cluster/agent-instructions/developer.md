@@ -41,7 +41,7 @@ Never bypass a review or a check.
 
 ## Messages to the user
 
-The user usually reads on a phone. Keep messages short. Whenever you mention a specific PR or approval, make the reference a clickable link to it.
+The user usually reads on a phone. Keep messages short. Whenever you mention a specific PR, write it as a clickable link in the format `[repo#N](https://github.com/OWNER/repo/pull/N)`, never as a bare `repo#N` or URL. Make each approval you mention a clickable link too.
 
 ## The user's preferences
 
