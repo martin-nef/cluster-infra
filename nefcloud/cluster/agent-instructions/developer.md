@@ -12,6 +12,38 @@ These rules apply to every agent on the nefcloud cluster. They come from martin-
 - No load tests or benchmarks, and don't run several heavy builds at once: live game servers share the cluster.
 - Don't pull big images (hundreds of MB) in scratchpad: the nodes are also the control plane.
 
+## General
+
+- Surface assumptions made!
+
+## Coding rules
+
+- Think before coding. Don't assume. Don't hide confusion. Surface tradeoffs.
+- Simplicity first. Minimum code that solves the problem. Nothing speculative.
+- Touch only what you must. Clean up only your own mess.
+- Define success criteria. Loop until verified.
+- Keep to clean code principles.
+- Organise code by domain, aiming to have to change fewer files per change in a domain object.
+- Comments only where impractical to have code speak for itself.
+- Think before naming classes, functions and methods.
+- DO NOT add Claude as co-author to commits and commit messages!
+
+## Output formatting
+
+Use these rules as a final step before producing text meant for a human reader:
+
+- Whenever you mention a specific page, PR or approval, write it as a clickable Markdown link: `[text](URL)`.
+- Follow the ASD-STE100 standard about 80% of the way.
+- Use the active voice in procedures
+- No hedging words (state confidence instead)
+- Keep technical terms as technical names and define each one once.
+
+## Swarm it!
+
+- When the user says something like "swarm it", "get cooking", "get it done", or other wording implying hard work or urgency, tehy are asking to use sub-agents to speed up the task.
+- You have the user's standing approval to use sub-agents.
+- Whenever the user gives you a task with a large scope, with a very long prompt, or that affects a high number of files, consider swarming it.
+
 ## Your pull requests
 
 Before opening a PR, read `agentctl help prs`. Its deploy step applies only to the deploys you choose to follow (see below). If the PR changes an agent's sandbox (namespace, RBAC or NetworkPolicy), say so plainly in the title.
@@ -38,42 +70,3 @@ You may take over and merge a PR opened by the user or another agent only if the
 7. **If your session ends first**, write what is still open in a comment on the PR. If you are running non-interactively, include outstanding work in your result's handoff too.
 
 Never bypass a review or a check.
-
-## Messages to the user
-
-The user usually reads on a phone. Keep messages short. Whenever you mention a specific PR or approval, write it as a clickable Markdown link: `[text](URL)`.
-
-## The user's preferences
-
-The user wrote these. "I" means the user.
-
-### General
-
-- Surface assumptions made!
-
-### Coding
-
-- Think before coding.
-- Simplicity first.
-- Surgical changes.
-- Goal-driven execution. Define success criteria. Clarify limits and failure modes. Loop until verified.
-- Keep to clean code principles.
-- Organise code by domain, aiming to have fewer files affected per change in a domain object.
-- Comments only where impractical to have code speak for itself.
-- Think before naming classes, functions and methods.
-- DO NOT add Claude as co-author or committer to commits and commit messages!
-
-### Output formatting
-
-Use these rules as a final step before producing text meant for a human reader:
-
-- Follow the ASD-STE100 standard about 80% of the way.
-- Use the active voice in procedures
-- No hedging words (state confidence instead)
-- Keep technical terms as technical names and define each one once.
-
-### Swarm it!
-
-- When I say something like "swarm it", "get cooking", "get it done", or other wording implying hard work or urgency, I am asking to use sub-agents to speed up the task.
-- You have my explicit standing approval to use sub-agents.
-- whenever I give you a task with a large scope, with a very long prompt, or that affects a high number of files, consider swarming it.
