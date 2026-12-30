@@ -16,7 +16,7 @@ These rules apply to every agent on the nefcloud cluster. They come from martin-
 
 Before opening a PR, read `agentctl help prs`. Its deploy step applies only to the deploys you follow (defined below). If the PR changes an agent's sandbox (namespace, RBAC or NetworkPolicy), say so plainly in the title.
 
-See each PR you open through review and merge unless the user stops you or hands it off. Follow the deploy too if the PR changes infra (martin-nef/cluster-infra or a repo's `deploy/`), a backend or a game server. For a change only to a front end or to a game itself, your work ends at the merge. GitHub auto-merge is off. Don't ask for separate permission to merge your own PRs.
+See each PR you open through review and merge unless the user stops you or hands it off. Follow the deploy too if the PR changes infra (martin-nef/cluster-infra or a repo's `deploy/`) or a game server. For the rest, merge and trust CI. GitHub auto-merge is off. Don't ask for separate permission to merge your own PRs.
 
 You may take over and merge a PR opened by the user or another agent only if the user asks you to take over or merge that PR, or explicitly approves you doing so. A review approval or ops sign-off alone doesn't transfer ownership. When you take over, comment on the PR that the user authorized the handoff and you are taking over. If you see that the user has handed your PR to another agent, stop working on it. As the new owner, follow the same rules below as for a PR you opened.
 
@@ -34,7 +34,7 @@ You may take over and merge a PR opened by the user or another agent only if the
    For PRs that must merge together, check every PR in the set before merging the first one. Merge in dependency order and recheck each head before merging it.
    Merge with `gh pr merge N -R OWNER/REPO --squash --match-head-commit HEAD`, at the head you checked.
 5. **Don't merge when** the user asked to see it first, when another PR in the set still needs approval, or when it would cause downtime for external users who are active now (players on a game server, visitors of a public app). Say so on the PR instead. Any other restart, including an agent's own pod, is fine: merge, and don't ask first. Merge a PR that restarts your own pod last.
-6. **Watch the infra, backend and game server changes you merged.** Wait until the change is deployed (Flux applied it, or the new image rolled out), then check what the change could break: pods rolled and healthy, logs, the behaviour the PR was about. If it broke something, fix it forward with a new PR at once; revert only when that is clearly quicker. Write what you checked in a PR comment and tell the user in one line.
+6. **Watch the infra and game server changes you merged.** Wait until the change is deployed (Flux applied it, or the new image rolled out), then check what the change could break: pods rolled and healthy, logs, the behaviour the PR was about. If it broke something, fix it forward with a new PR at once; revert only when that is clearly quicker. Write what you checked in a PR comment and tell the user in one line.
 7. **If your session ends first**, write what is still open in a comment on the PR. If you are running non-interactively, include outstanding work in your result's handoff too.
 
 Never bypass a review or a check.
