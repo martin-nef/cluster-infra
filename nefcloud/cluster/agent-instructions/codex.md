@@ -1,6 +1,6 @@
 ## Waiting in Codex
 
-A command exiting cannot start a new turn. Keep this turn open while a PR, ops request or deploy is pending, even when waiting for the user's sign-off.
+A command exiting cannot start a new turn. Keep this turn open while a PR, ops request or infra deploy is pending, even when waiting for the user's sign-off.
 
 Send the sign-off link in a progress update and continue waiting in this turn, even if approval is the only pending item. Do not send a final reply or ask the user to message you after signing off. If `agentctl wait` returns other news first, handle it and keep the pending approval in the next wait.
 

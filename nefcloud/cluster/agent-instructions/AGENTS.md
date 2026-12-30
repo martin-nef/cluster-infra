@@ -24,9 +24,9 @@ Use `agentctl` to follow work and `opsctl` to ask for an action or decision. **R
 `agentctl` is read-only. You decide whether the merge conditions are met.
 
 - When you open or pick up a PR, use `agentctl check` to establish its current state. Read existing comments and reviews on GitHub too. Before merging, check again and read the GitHub reviews for the current head. Wait for `martin-nef-reviewer[bot]` even if an approval or green result arrived first. Review the bot's own stacked fix PRs yourself.
-- Keep one `agentctl wait` running for all open PRs, ops requests and deploys. See `agentctl help wait` for how to follow them together. After a merge, follow the merge commit through Flux. Keep pending approvals in the next wait even if another item woke you.
+- Keep one `agentctl wait` running for all open PRs, ops requests and infra deploys. See `agentctl help wait` for how to follow them together. After you merge an infra change (cluster-infra or a repo's `deploy/`), follow the merge commit through Flux. Don't follow the deploy of an app change. Keep pending approvals in the next wait even if another item woke you.
 - In **Codex**, keep the turn open while `agentctl wait` runs. Send approval links in a progress update, then keep waiting in the same turn, even when only human sign-off remains. A final reply ends the turn and the command cannot wake you.
-- Read the whole result. A successful wait can report a failed deploy or that no Flux Kustomization applies the repo. Verify what actually deployed. Act on all the news and restart the wait for anything still open, including after a timeout or interruption.
+- Read the whole result. A successful wait can report a failed deploy or that no Flux Kustomization applies the repo. For an infra change, verify what actually deployed. Act on all the news and restart the wait for anything still open, including after a timeout or interruption.
 
 ## Working with the ops broker via opsctl
 
