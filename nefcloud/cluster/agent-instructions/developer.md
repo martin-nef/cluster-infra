@@ -14,7 +14,7 @@ These rules apply to every agent on the nefcloud cluster. They come from martin-
 
 ## Your pull requests
 
-Before opening a PR, read `agentctl help prs`. If the PR changes an agent's sandbox (namespace, RBAC or NetworkPolicy), say so plainly in the title.
+Before opening a PR, read `agentctl help prs`. Its deploy step applies only to the deploys you follow (below). If the PR changes an agent's sandbox (namespace, RBAC or NetworkPolicy), say so plainly in the title.
 
 See each PR you open through review and merge unless the user stops you or hands it off. Follow the deploy too if the PR changes infra (martin-nef/cluster-infra or a repo's `deploy/`), a backend or a game server. For a change only to a front end or to a game itself, your work ends at the merge. GitHub auto-merge is off. Don't ask for separate permission to merge your own PRs.
 
